@@ -28,8 +28,10 @@ export type AgentChatMessage = {
   id: string;
   seq: number;
   role: "user" | "agent";
+  kind: "text" | "proposal" | "event";
   text: string;
   createdAt: string;
+  proposal?: AgentTemplateProposal;
 };
 
 export const AGENT_RELAY_ORIGIN = "https://cablesnap-agent-relay.alankyshum.workers.dev";
@@ -108,4 +110,20 @@ export async function revokeAgentSession(session: Pick<AgentSession, "sessionId"
     headers: { Authorization: `Bearer ${session.ownerToken}` },
   });
   if (!response.ok) throw new Error(`Could not revoke Agent access (${response.status})`);
+}
+
+
+export async function renewAgentChat(session: Pick<AgentChatSession, "sessionId" | "ownerToken">, snapshot: AgentSnapshot) {
+  return request<{ expiresAt: number }>(`/v2/chats/${session.sessionId}/renew`, {
+    method: "POST", headers: { Authorization: `Bearer ${session.ownerToken}` }, body: JSON.stringify({ snapshot }),
+  });
+}
+
+export async function sendAgentChatMessage(
+  session: Pick<AgentChatSession, "sessionId" | "ownerToken">,
+  body: { kind: "text" | "event"; text: string },
+): Promise<AgentChatMessage> {
+  return request<AgentChatMessage>(`/v2/chats/${session.sessionId}/messages`, {
+    method: "POST", headers: { Authorization: `Bearer ${session.ownerToken}` }, body: JSON.stringify(body),
+  });
 }

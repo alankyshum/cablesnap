@@ -515,7 +515,10 @@ export const agentMessages = sqliteTable("agent_messages", {
   chat_id: text("chat_id").notNull(),
   relay_message_id: text("relay_message_id").notNull(),
   role: text("role").notNull(),
+  kind: text("kind").notNull().default("text"),
   content: text("content").notNull(),
+  proposal_json: text("proposal_json"),
+  outcome: text("outcome").notNull().default("pending"),
   seq: integer("seq").notNull(),
   created_at: integer("created_at").notNull(),
 }, (table) => [

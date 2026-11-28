@@ -13,13 +13,13 @@ Create a short-lived capability-scoped workout snapshot for an AI agent the user
 - Open the **Agent** tab in the floating navigation bar.
 - Copy a chat-scoped prompt into Claude, ChatGPT, Codex, or another HTTP-capable agent.
 - The agent posts a reply through the private relay and the app persists the reply locally while the chat is active.
-- Slice one chat sessions expire after 24 hours; renewal, user replies, proposals and chat history selection are follow-up work.
+- Chats expire after 24 hours and can be renewed by their owner without changing the agent URL. User replies, approval/rejection events, text, proposals, and multiple local chat histories are supported.
 
 ## Code entry points
 - `shared/agent-access.ts` — versioned schema, validator, and generated skill text.
 - `workers/agent-relay/` — separate Cloudflare Worker with SQLite-backed Durable Objects.
 - `lib/agent-access-snapshot.ts` — Drizzle export builder with nutrition exclusion.
-- `app/settings/agent-access.tsx` — session, prompt, poll, review and paste UI.
+- `app/settings/agent-access.tsx` — compatibility redirect to the Agent tab.
 - `lib/db/agent-access.ts` — user-approved import into template tables.
 
 ## Security boundaries

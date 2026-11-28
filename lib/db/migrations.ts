@@ -96,7 +96,6 @@ export async function migrate(database: SQLite.SQLiteDatabase): Promise<void> {
   try {
   // These were removed in 4b0add8 under "0 users" assumption; restored for BLD-461.
   // addColumnIfMissing is idempotent — safe to run on fresh and upgraded databases.
-
   // exercises table
   await addColumnIfMissing(database, "exercises", "deleted_at", "INTEGER DEFAULT NULL");
   await addColumnIfMissing(database, "exercises", "attachment", "TEXT DEFAULT 'handle'");
@@ -224,6 +223,10 @@ export async function migrate(database: SQLite.SQLiteDatabase): Promise<void> {
   // body_settings table
   await addColumnIfMissing(database, "body_settings", "sex", "TEXT NOT NULL DEFAULT 'male'");
   await createExtensionTables(database);
+  // Additive proposal fields for databases created by slice one.
+  await addColumnIfMissing(database, "agent_messages", "kind", "TEXT NOT NULL DEFAULT 'text'");
+  await addColumnIfMissing(database, "agent_messages", "proposal_json", "TEXT DEFAULT NULL");
+  await addColumnIfMissing(database, "agent_messages", "outcome", "TEXT NOT NULL DEFAULT 'pending'");
   await migrateStravaAthleteId(database);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);

@@ -446,7 +446,10 @@ export async function createExtensionTables(database: SQLite.SQLiteDatabase): Pr
       chat_id TEXT NOT NULL,
       relay_message_id TEXT NOT NULL,
       role TEXT NOT NULL,
+      kind TEXT NOT NULL DEFAULT 'text',
       content TEXT NOT NULL,
+      proposal_json TEXT,
+      outcome TEXT NOT NULL DEFAULT 'pending',
       seq INTEGER NOT NULL,
       created_at INTEGER NOT NULL
     );

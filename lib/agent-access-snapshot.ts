@@ -72,15 +72,14 @@ async function buildTemplates() {
   }));
 }
 
-async function buildExerciseLibrary(usedIds: string[]) {
-  if (usedIds.length === 0) return [];
+async function buildExerciseLibrary() {
   const db = await getDrizzle();
   return db.select({
     id: exercises.id,
     name: exercises.name,
     category: exercises.category,
     equipment: exercises.equipment,
-  }).from(exercises).where(and(isNull(exercises.deleted_at), inArray(exercises.id, usedIds))).orderBy(asc(exercises.name)).all();
+  }).from(exercises).where(isNull(exercises.deleted_at)).orderBy(asc(exercises.name)).all();
 }
 
 async function buildPersonalRecords(from: number) {
@@ -104,12 +103,7 @@ export async function buildAgentSnapshot(options: AgentSnapshotOptions): Promise
     options.scope.templates ? buildTemplates() : Promise.resolve([]),
     options.scope.personalRecords ? buildPersonalRecords(range.from.getTime()) : Promise.resolve([]),
   ]);
-  const usedIds = [...new Set([
-    ...sessions.flatMap((session) => session.sets.map((set) => set.exerciseId)),
-    ...templates.flatMap((template) => template.exercises.map((exercise) => exercise.exerciseId)),
-    ...personalRecords.map((record) => record.exerciseId),
-  ])];
-  const exerciseLibrary = options.scope.exerciseLibrary ? await buildExerciseLibrary(usedIds) : [];
+  const exerciseLibrary = options.scope.exerciseLibrary ? await buildExerciseLibrary() : [];
   const snapshot: AgentSnapshot = {
     schemaVersion: AGENT_ACCESS_SCHEMA_VERSION,
     generatedAt: range.to.toISOString(),
