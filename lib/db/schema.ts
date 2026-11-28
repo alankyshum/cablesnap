@@ -497,6 +497,32 @@ export const stackCalibrations = sqliteTable("stack_calibrations", {
   index("idx_stack_calibrations_stack").on(table.stack_id),
 ]);
 
+// ─── Agent chats ────────────────────────────────────────────────────────────
+
+export const agentChats = sqliteTable("agent_chats", {
+  id: text("id").primaryKey(),
+  relay_session_id: text("relay_session_id").notNull(),
+  owner_token: text("owner_token").notNull(),
+  agent_url: text("agent_url").notNull(),
+  prompt: text("prompt").notNull(),
+  expires_at: integer("expires_at").notNull(),
+  last_seq: integer("last_seq").notNull().default(0),
+  created_at: integer("created_at").notNull(),
+});
+
+export const agentMessages = sqliteTable("agent_messages", {
+  id: text("id").primaryKey(),
+  chat_id: text("chat_id").notNull(),
+  relay_message_id: text("relay_message_id").notNull(),
+  role: text("role").notNull(),
+  content: text("content").notNull(),
+  seq: integer("seq").notNull(),
+  created_at: integer("created_at").notNull(),
+}, (table) => [
+  uniqueIndex("uq_agent_messages_relay_id").on(table.relay_message_id),
+  index("idx_agent_messages_chat_seq").on(table.chat_id, table.seq),
+]);
+
 // ─── Inferred Select Types ─────────────────────────────────────────────────
 // Use these instead of manually-defined Row types.
 
@@ -529,4 +555,6 @@ export type WaterLogRow = typeof waterLogs.$inferSelect;
 export type GymProfileRow = typeof gymProfiles.$inferSelect;
 export type CableStackRow = typeof cableStacks.$inferSelect;
 export type StackCalibrationRow = typeof stackCalibrations.$inferSelect;
+export type AgentChatRow = typeof agentChats.$inferSelect;
+export type AgentMessageRow = typeof agentMessages.$inferSelect;
 export type SetMediaRow = typeof setMedia.$inferSelect;

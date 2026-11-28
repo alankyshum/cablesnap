@@ -12,6 +12,7 @@ const VALID_TABLES = new Set([
   "meal_templates", "meal_template_items", "app_settings",
   "program_schedule", "strength_goals", "water_logs",
   "gym_profiles", "cable_stacks", "stack_calibrations",
+  "agent_chats", "agent_messages",
 ]);
 
 function assertValidTable(table: string): void {
@@ -428,6 +429,29 @@ export async function createExtensionTables(database: SQLite.SQLiteDatabase): Pr
     );
     CREATE UNIQUE INDEX IF NOT EXISTS uq_set_segments_set_seg ON workout_set_segments(set_id, segment_number);
     CREATE INDEX IF NOT EXISTS idx_set_segments_set ON workout_set_segments(set_id);
+
+    CREATE TABLE IF NOT EXISTS agent_chats (
+      id TEXT PRIMARY KEY,
+      relay_session_id TEXT NOT NULL,
+      owner_token TEXT NOT NULL,
+      agent_url TEXT NOT NULL,
+      prompt TEXT NOT NULL,
+      expires_at INTEGER NOT NULL,
+      last_seq INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS agent_messages (
+      id TEXT PRIMARY KEY,
+      chat_id TEXT NOT NULL,
+      relay_message_id TEXT NOT NULL,
+      role TEXT NOT NULL,
+      content TEXT NOT NULL,
+      seq INTEGER NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_agent_messages_relay_id ON agent_messages(relay_message_id);
+    CREATE INDEX IF NOT EXISTS idx_agent_messages_chat_seq ON agent_messages(chat_id, seq);
   `);
 }
 

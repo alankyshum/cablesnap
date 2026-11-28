@@ -770,7 +770,7 @@ describe("FloatingTabBar component (BLD-212)", () => {
     const orderMatch = floatingTabBarSrc.match(/TAB_ORDER\s*=\s*\[([^\]]+)\]/);
     expect(orderMatch).not.toBeNull();
     const order = orderMatch![1].replace(/["'\s]/g, "").split(",");
-    expect(order).toEqual(["nutrition", "index", "progress", "settings"]);
+    expect(order).toEqual(["agent", "nutrition", "index", "progress", "settings"]);
   });
 });
 

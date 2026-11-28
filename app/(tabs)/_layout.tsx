@@ -37,7 +37,7 @@ export default function TabLayout() {
         headerTintColor: colors.onSurface,
       }}
     >
-      {/* Tab order: Exercises | Nutrition | Workouts (center) | Progress | Settings */}
+      {/* Tab order: Agent | Exercises | Nutrition | Workouts (center) | Progress | Settings */}
       <Tabs.Screen
         name="exercises"
         options={{
@@ -78,6 +78,13 @@ export default function TabLayout() {
               <MaterialCommunityIcons name="plus" size={28} color={colors.onSurface} />
             </TouchableOpacity>
           ),
+        }}
+      />
+      <Tabs.Screen
+        name="agent"
+        options={{
+          title: t({ id: "tabs.agent.title", message: "Agent" }),
+          headerTitle: renderHeaderTitle("robot", t({ id: "tabs.agent.header", message: "Agent" })),
         }}
       />
       <Tabs.Screen

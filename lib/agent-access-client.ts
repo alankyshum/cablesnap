@@ -16,6 +16,22 @@ export type AgentSession = {
   prompt: string;
 };
 
+export type AgentChatSession = {
+  sessionId: string;
+  expiresAt: number;
+  ownerToken: string;
+  agentUrl: string;
+  prompt: string;
+};
+
+export type AgentChatMessage = {
+  id: string;
+  seq: number;
+  role: "user" | "agent";
+  text: string;
+  createdAt: string;
+};
+
 export const AGENT_RELAY_ORIGIN = "https://cablesnap-agent-relay.alankyshum.workers.dev";
 
 export function resolveAgentRelayOrigin(candidate?: string, allowLocal = __DEV__): string {
@@ -55,6 +71,28 @@ export async function createAgentSession(snapshot: AgentSnapshot, ttlSeconds?: n
     method: "POST",
     body: JSON.stringify({ snapshot, ...(ttlSeconds === undefined ? {} : { ttlSeconds }) }),
   });
+}
+
+export async function createAgentChat(snapshot: AgentSnapshot): Promise<AgentChatSession> {
+  return request<AgentChatSession>("/v2/chats", {
+    method: "POST",
+    body: JSON.stringify({ snapshot }),
+  });
+}
+
+export async function acknowledgeAgentChat(session: Pick<AgentChatSession, "sessionId" | "ownerToken">, through: number): Promise<void> {
+  await request(`/v2/chats/${session.sessionId}/messages`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${session.ownerToken}` },
+    body: JSON.stringify({ through }),
+  });
+}
+
+export async function pollAgentChat(session: Pick<AgentChatSession, "sessionId" | "ownerToken">, after: number) {
+  return request<{ expiresAt: number; messages: AgentChatMessage[] }>(
+    `/v2/chats/${session.sessionId}/messages?after=${Math.max(0, after)}`,
+    { method: "GET", headers: { Authorization: `Bearer ${session.ownerToken}` } },
+  );
 }
 
 export async function pollAgentSession(session: Pick<AgentSession, "sessionId" | "ownerToken">) {

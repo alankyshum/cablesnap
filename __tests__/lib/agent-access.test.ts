@@ -34,10 +34,10 @@ const valid = {
 describe("BLD-5100 Agent access contract", () => {
   it("BLD-5100 AC1 publishes the shared schema version and skill", () => {
     expect(validateAgentTemplateProposal(valid).success).toBe(true);
-    expect(AGENT_ACCESS_SKILL).toContain("/v1/schema.json");
-    expect(AGENT_ACCESS_SKILL).toContain("act as browse-only and output exactly one fenced");
-    expect(AGENT_ACCESS_SKILL).toContain("error code: 1010");
-    expect(AGENT_ACCESS_SKILL).toContain("HTTP-capable agents: POST exactly one");
+    expect(AGENT_ACCESS_SKILL).toContain("single token-signed chat URL");
+    expect(AGENT_ACCESS_SKILL).toContain("User-Agent: CableSnapAgent/1.0");
+    expect(AGENT_ACCESS_SKILL).toContain("Do not attempt workarounds");
+    expect(AGENT_ACCESS_SKILL).toContain("POST text or one validated template");
   });
 
   it("BLD-5100 AC9 rejects schema-invalid and oversized proposals", () => {
@@ -65,7 +65,7 @@ describe("BLD-5100 Agent access contract", () => {
     expect(AGENT_ACCESS_JSON_SCHEMA.properties.schemaVersion.const).toBe(AGENT_ACCESS_SCHEMA_VERSION);
     expect(AGENT_ACCESS_JSON_SCHEMA.properties.kind.const).toBe(valid.kind);
     expect(AGENT_ACCESS_JSON_SCHEMA.$id).toBe("https://cablesnap-agent-relay.alankyshum.workers.dev/v1/schema.json");
-    expect(AGENT_ACCESS_SKILL).toContain(`/v1/schema.json (schemaVersion "${AGENT_ACCESS_SCHEMA_VERSION}")`);
+    expect(AGENT_ACCESS_SKILL).toContain(`schema ${AGENT_ACCESS_SCHEMA_VERSION}`);
   });
 
   it("BLD-5100 network boundary rejects arbitrary and AI-provider relay origins", () => {

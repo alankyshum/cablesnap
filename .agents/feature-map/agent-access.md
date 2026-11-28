@@ -2,18 +2,18 @@
 id: agent-access
 title: Agent access
 aliases: ["Agent access", "AI agent", "ChatGPT", "Claude", "Codex", "workout snapshot", "proposal", "paste proposal"]
-routes: ["/settings/agent-access"]
-paths: ["app/settings/agent-access.tsx", "components/agent-access/**", "hooks/useAgentAccess.ts", "lib/agent-access-*.ts", "lib/db/agent-access.ts", "shared/agent-access.ts", "workers/agent-relay/**"]
+routes: ["/agent", "/settings/agent-access"]
+paths: ["app/(tabs)/agent.tsx", "app/settings/agent-access.tsx", "components/agent-access/**", "hooks/useAgentAccess.ts", "lib/agent-access-*.ts", "lib/db/agent-access.ts", "shared/agent-access.ts", "workers/agent-relay/**"]
 ---
 # Agent access
 
 Create a short-lived capability-scoped workout snapshot for an AI agent the user already trusts. Agents can answer questions and submit proposed templates; only the user can review and import them.
 
 ## User journey
-- Open **Settings → Integrations → Agent access**.
-- Choose snapshot scope/history (90 days by default), start the session, and copy the generated prompt into ChatGPT, Claude, Codex, or another agent.
-- Review incoming proposals, or paste JSON from a browse-only agent, then explicitly import a proposal to workout templates.
-- Revoke at any time; the relay expires after 30 minutes by default. Requested lifetimes are bounded to `[30 seconds, SESSION_TTL_SECONDS]`, so a request below 30 seconds is raised to 30 seconds.
+- Open the **Agent** tab in the floating navigation bar.
+- Copy a chat-scoped prompt into Claude, ChatGPT, Codex, or another HTTP-capable agent.
+- The agent posts a reply through the private relay and the app persists the reply locally while the chat is active.
+- Slice one chat sessions expire after 24 hours; renewal, user replies, proposals and chat history selection are follow-up work.
 
 ## Code entry points
 - `shared/agent-access.ts` — versioned schema, validator, and generated skill text.

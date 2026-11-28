@@ -1795,7 +1795,7 @@ msgid "feedback.shake.subtitle"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:374
+#: app/(tabs)/settings.tsx:377
 msgid "settings.tiles.about"
 msgstr ""
 
@@ -1854,7 +1854,7 @@ msgid "settings.macroCoach.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:291
+#: app/(tabs)/settings.tsx:292
 msgid "settings.coaching.adaptiveMacroCoach"
 msgstr ""
 
@@ -2129,7 +2129,7 @@ msgid "settings.advancedSets.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:257
+#: app/(tabs)/settings.tsx:258
 msgid "settings.training.advancedSetTypes"
 msgstr ""
 
@@ -2139,7 +2139,32 @@ msgid "settings.advancedSets.intro"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:417
+#: components/floating-tab-bar/TabButton.tsx:33
+msgid "floatingTabBar.tabs.agent"
+msgstr "代理"
+
+#. js-lingui-explicit-id
+#: app/(tabs)/_layout.tsx:86
+msgid "tabs.agent.title"
+msgstr "代理"
+
+#. js-lingui-explicit-id
+#: app/(tabs)/_layout.tsx:87
+msgid "tabs.agent.header"
+msgstr "代理"
+
+#. js-lingui-explicit-id
+#: components/settings/AgentAccessLink.tsx:11
+msgid "settings.integrations.agentAccess"
+msgstr "Agent access"
+
+#. js-lingui-explicit-id
+#: app/settings/_layout.tsx:33
+msgid "settings.agentAccess.title"
+msgstr "Agent access"
+
+#. js-lingui-explicit-id
+#: app/(tabs)/settings.tsx:420
 msgid "settings.about.license"
 msgstr ""
 
@@ -2704,7 +2729,7 @@ msgid "components.exercise.variant-filter.a11y"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:390
+#: app/(tabs)/settings.tsx:393
 msgid "settings.about.version"
 msgstr ""
 
@@ -2777,7 +2802,7 @@ msgstr ""
 #: app/settings/gym-profiles.tsx:202
 #: app/settings/gym-profiles.tsx:253
 #: app/settings/gym-profiles.tsx:362
-#: app/settings/import-backup.tsx:115
+#: app/settings/import-backup.tsx:116
 #: app/settings/import-workouts.tsx:280
 #: components/settings/ShareSettingsCard.tsx:97
 msgid "common.cancel"
@@ -2964,7 +2989,7 @@ msgid "body.goals.cancel.a11y"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:114
+#: app/settings/import-backup.tsx:115
 #: app/settings/import-workouts.tsx:277
 msgid "common.cancelImportA11y"
 msgstr ""
@@ -3060,7 +3085,7 @@ msgid "components.nutrition.targets.carbs"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:80
+#: app/settings/import-backup.tsx:81
 msgid "settings.importBackup.category"
 msgstr ""
 
@@ -3140,7 +3165,7 @@ msgid "body.photos.fromLibraryA11y"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:471
+#: app/(tabs)/settings.tsx:474
 msgid "settings.language.caption"
 msgstr ""
 
@@ -3455,7 +3480,7 @@ msgid "session.setoptionssheet.str4"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:288
+#: app/(tabs)/settings.tsx:289
 msgid "settings.tiles.coaching"
 msgstr ""
 
@@ -3748,7 +3773,7 @@ msgid "nutrition.water.updateError"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:81
+#: app/settings/import-backup.tsx:82
 msgid "settings.importBackup.count"
 msgstr ""
 
@@ -3985,12 +4010,12 @@ msgid "settings.appearance.dark"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:166
+#: app/settings/import-backup.tsx:167
 msgid "settings.importBackup.data"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:336
+#: app/(tabs)/settings.tsx:339
 msgid "settings.tiles.dataBackup"
 msgstr ""
 
@@ -4508,7 +4533,7 @@ msgid "app.template.create.done"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:197
+#: app/settings/import-backup.tsx:198
 #: app/settings/macro-coach.tsx:337
 msgid "common.done"
 msgstr ""
@@ -4539,7 +4564,7 @@ msgid "app.template.create.done-a11y"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:196
+#: app/settings/import-backup.tsx:197
 #: app/settings/import-workouts.tsx:407
 msgid "common.doneReturnA11y"
 msgstr ""
@@ -5121,7 +5146,7 @@ msgid "tabs.exercises.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/_layout.tsx:99
+#: app/(tabs)/_layout.tsx:106
 msgid "tabs.workouts.exercisesA11y"
 msgstr ""
 
@@ -5284,7 +5309,7 @@ msgid "nutrition.templates.logError"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:288
+#: app/settings/import-backup.tsx:289
 msgid "settings.importBackup.readFailed"
 msgstr ""
 
@@ -5344,7 +5369,7 @@ msgid "settings.gymProfiles.stackSaveFailed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:131
+#: app/(tabs)/settings.tsx:132
 msgid "settings.trainingGoal.saveFailure"
 msgstr ""
 
@@ -5434,7 +5459,7 @@ msgid "feedback.header"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:360
+#: app/(tabs)/settings.tsx:363
 msgid "settings.tiles.feedback"
 msgstr ""
 
@@ -5543,7 +5568,7 @@ msgid "components.nutrition.search.found"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:401
+#: app/(tabs)/settings.tsx:404
 msgid "settings.about.description"
 msgstr ""
 
@@ -5594,7 +5619,7 @@ msgid "app.onboarding.welcome.getStartedA11y"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:404
+#: app/(tabs)/settings.tsx:407
 msgid "settings.about.releases"
 msgstr ""
 
@@ -5604,8 +5629,8 @@ msgid "app.tools.cableFinder.muscle.glutes"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:289
-#: app/settings/import-backup.tsx:302
+#: app/settings/import-backup.tsx:290
+#: app/settings/import-backup.tsx:303
 msgid "settings.importBackup.goBackA11y"
 msgstr ""
 
@@ -5617,8 +5642,8 @@ msgid "common.goBack"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:290
-#: app/settings/import-backup.tsx:303
+#: app/settings/import-backup.tsx:291
+#: app/settings/import-backup.tsx:304
 msgid "settings.importBackup.goBackButton"
 msgstr ""
 
@@ -5707,7 +5732,7 @@ msgid "settings.gymProfiles.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:250
+#: app/(tabs)/settings.tsx:251
 msgid "settings.training.gymProfiles"
 msgstr ""
 
@@ -5828,7 +5853,7 @@ msgid "components.nutrition.coach.howComputed"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:258
+#: app/(tabs)/settings.tsx:259
 msgid "settings.training.advancedSetTypesCaption"
 msgstr ""
 
@@ -5883,7 +5908,7 @@ msgid "home.templates.import"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:118
+#: app/settings/import-backup.tsx:119
 msgid "common.import"
 msgstr ""
 
@@ -5893,7 +5918,7 @@ msgid "settings.importBackup.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:153
+#: app/settings/import-backup.tsx:154
 msgid "settings.importBackup.complete"
 msgstr ""
 
@@ -5904,7 +5929,7 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #. placeholder {0}: getImportCompletionMessage(importResult.inserted, importResult.skipped)
-#: app/settings/import-backup.tsx:326
+#: app/settings/import-backup.tsx:327
 msgid "settings.importBackup.completeToast"
 msgstr ""
 
@@ -5919,7 +5944,7 @@ msgid "settingsHandlers.import.failure"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:328
+#: app/settings/import-backup.tsx:329
 msgid "settings.importBackup.failed"
 msgstr ""
 
@@ -5939,12 +5964,12 @@ msgid "settings.importWorkoutHistory.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:167
+#: app/settings/import-backup.tsx:168
 msgid "settings.importBackup.imported"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:320
+#: app/settings/import-backup.tsx:321
 msgid "settings.importBackup.progress"
 msgstr ""
 
@@ -6070,7 +6095,7 @@ msgid "settings.integrations.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:321
+#: app/(tabs)/settings.tsx:322
 msgid "settings.tiles.integrations"
 msgstr ""
 
@@ -6115,7 +6140,7 @@ msgid "settingsHandlers.import.invalidBackup"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:300
+#: app/settings/import-backup.tsx:301
 msgid "settings.importBackup.invalidData"
 msgstr ""
 
@@ -6181,14 +6206,14 @@ msgid "app.onboarding.setup.kilograms"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:470
+#: app/(tabs)/settings.tsx:473
 #: app/settings/_layout.tsx:37
 #: app/settings/language.tsx:27
 msgid "settings.language.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:467
+#: app/(tabs)/settings.tsx:470
 msgid "settings.tiles.language"
 msgstr ""
 
@@ -6355,7 +6380,7 @@ msgid "app.progress.achievements.loading"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:280
+#: app/settings/import-backup.tsx:281
 msgid "settings.importBackup.loading"
 msgstr ""
 
@@ -6667,7 +6692,7 @@ msgid "session.suggestionexplainermodal.str8"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:251
+#: app/(tabs)/settings.tsx:252
 msgid "settings.training.gymProfilesCaption"
 msgstr ""
 
@@ -7178,7 +7203,7 @@ msgid "settings.macroCoach.noA11y"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:300
+#: app/settings/import-backup.tsx:301
 msgid "settings.importBackup.noData"
 msgstr ""
 
@@ -7318,7 +7343,7 @@ msgid "session.exercisedrawerstats.str8"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:141
+#: app/(tabs)/settings.tsx:142
 msgid "settings.import.noCategories"
 msgstr ""
 
@@ -7576,7 +7601,7 @@ msgid "settings.reminders.permissionDenied"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:271
+#: app/(tabs)/settings.tsx:272
 msgid "settings.tiles.notifications"
 msgstr ""
 
@@ -7632,7 +7657,7 @@ msgid "components.progress.monthlyReport.nutrition"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: components/floating-tab-bar/TabButton.tsx:31
+#: components/floating-tab-bar/TabButton.tsx:34
 msgid "floatingTabBar.tabs.nutrition"
 msgstr ""
 
@@ -7673,12 +7698,12 @@ msgid "settings.sharing.off"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:297
+#: app/(tabs)/settings.tsx:298
 msgid "settings.coaching.macroCoachOff"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:311
+#: app/(tabs)/settings.tsx:312
 msgid "settings.coaching.trainingDayOff"
 msgstr ""
 
@@ -7698,12 +7723,12 @@ msgid "components.exercise.plateau.queued-ok"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:310
+#: app/(tabs)/settings.tsx:311
 msgid "settings.coaching.trainingDayOn"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:296
+#: app/(tabs)/settings.tsx:297
 msgid "settings.coaching.macroCoachOn"
 msgstr ""
 
@@ -7738,14 +7763,19 @@ msgid "home.quickAdd.openActive"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:299
+#: app/(tabs)/settings.tsx:300
 msgid "settings.coaching.adaptiveMacroCoachA11y"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:259
+#: app/(tabs)/settings.tsx:260
 msgid "settings.training.advancedSetTypesA11y"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: components/settings/AgentAccessLink.tsx:13
+msgid "settings.integrations.agentAccessA11y"
+msgstr "Open Agent access settings"
 
 #. js-lingui-explicit-id
 #: components/settings/ReminderSection.tsx:126
@@ -7758,12 +7788,12 @@ msgid "feedback.github.openDraft"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:406
+#: app/(tabs)/settings.tsx:409
 msgid "settings.about.releasesA11y"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:252
+#: app/(tabs)/settings.tsx:253
 msgid "settings.training.gymProfilesA11y"
 msgstr ""
 
@@ -7773,7 +7803,7 @@ msgid "components.nutrition.water.openA11y"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:472
+#: app/(tabs)/settings.tsx:475
 msgid "settings.language.a11y"
 msgstr ""
 
@@ -7818,7 +7848,7 @@ msgid "components.session.detail.header.strava-hint"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:313
+#: app/(tabs)/settings.tsx:314
 msgid "settings.coaching.trainingDayMacrosA11y"
 msgstr ""
 
@@ -8190,7 +8220,7 @@ msgid "session.exercisedetaildrawer.str2"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:214
+#: app/(tabs)/settings.tsx:215
 msgid "settings.tiles.profile"
 msgstr ""
 
@@ -8256,17 +8286,17 @@ msgid "home.tabs.programsA11y"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: components/floating-tab-bar/TabButton.tsx:33
+#: components/floating-tab-bar/TabButton.tsx:36
 msgid "floatingTabBar.tabs.progress"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/_layout.tsx:120
+#: app/(tabs)/_layout.tsx:127
 msgid "tabs.progress.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/_layout.tsx:121
+#: app/(tabs)/_layout.tsx:128
 msgid "tabs.progress.header"
 msgstr ""
 
@@ -8517,13 +8547,13 @@ msgid "settings.reminders.set"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: components/feedback/ScreenshotSection.tsx:47
-msgid "feedback.screenshot.remove"
+#: components/share/StravaShareCardPromo.tsx:90
+msgid "common.remove"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: components/share/StravaShareCardPromo.tsx:90
-msgid "common.remove"
+#: components/feedback/ScreenshotSection.tsx:47
+msgid "feedback.screenshot.remove"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -9748,17 +9778,17 @@ msgid "components.muscleVolume.setsPerMuscle"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: components/floating-tab-bar/TabButton.tsx:34
+#: components/floating-tab-bar/TabButton.tsx:37
 msgid "floatingTabBar.tabs.settings"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/_layout.tsx:127
+#: app/(tabs)/_layout.tsx:134
 msgid "tabs.settings.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/_layout.tsx:128
+#: app/(tabs)/_layout.tsx:135
 msgid "tabs.settings.header"
 msgstr ""
 
@@ -9878,6 +9908,11 @@ msgid "components.weeklySummary.share"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: components/settings/AgentAccessLink.tsx:12
+msgid "settings.integrations.agentAccessCaption"
+msgstr "Share temporary workout access with your own AI agent."
+
+#. js-lingui-explicit-id
 #: components/session/detail/SessionDetailHeaderActions.tsx:93
 msgid "components.session.detail.header.share-hint"
 msgstr ""
@@ -9988,7 +10023,7 @@ msgid "app.onboarding.layout.skipToApp"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/settings/import-backup.tsx:168
+#: app/settings/import-backup.tsx:169
 msgid "settings.importBackup.skipped"
 msgstr ""
 
@@ -10025,7 +10060,7 @@ msgid "components.program.curated-extras.source-a11y"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:454
+#: app/(tabs)/settings.tsx:457
 msgid "settings.about.sponsorA11y"
 msgstr ""
 
@@ -10761,7 +10796,7 @@ msgid "home.banners.trainAgain"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:247
+#: app/(tabs)/settings.tsx:248
 msgid "settings.tiles.training"
 msgstr ""
 
@@ -10806,7 +10841,7 @@ msgid "settings.trainingDayMacros.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:305
+#: app/(tabs)/settings.tsx:306
 msgid "settings.coaching.trainingDayMacros"
 msgstr ""
 
@@ -10941,7 +10976,7 @@ msgid "settings.hydration.unit"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:230
+#: app/(tabs)/settings.tsx:231
 msgid "settings.tiles.unitsAppearance"
 msgstr ""
 
@@ -11113,7 +11148,7 @@ msgid "components.session.detail.header.strava-a11y"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:378
+#: app/(tabs)/settings.tsx:381
 msgid "settings.about.releaseNotesA11y"
 msgstr ""
 
@@ -11368,7 +11403,7 @@ msgid "app.onboarding.welcome.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:394
+#: app/(tabs)/settings.tsx:397
 msgid "settings.about.whatsNew"
 msgstr ""
 
@@ -11478,7 +11513,7 @@ msgid "settings.reminders.title"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/_layout.tsx:107
+#: app/(tabs)/_layout.tsx:114
 msgid "tabs.workouts.toolsA11y"
 msgstr ""
 
@@ -11513,18 +11548,18 @@ msgid "floatingTabBar.center.workouts"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: components/floating-tab-bar/TabButton.tsx:32
+#: components/floating-tab-bar/TabButton.tsx:35
 msgid "floatingTabBar.tabs.workouts"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: app/(tabs)/_layout.tsx:49
-#: app/(tabs)/_layout.tsx:91
+#: app/(tabs)/_layout.tsx:98
 msgid "tabs.workouts.header"
 msgstr ""
 
 #. js-lingui-explicit-id
-#: app/(tabs)/_layout.tsx:86
+#: app/(tabs)/_layout.tsx:93
 msgid "tabs.workouts.title"
 msgstr ""
 
@@ -11638,22 +11673,3 @@ msgstr ""
 #: components/nutrition/MacroCoachCard.tsx:381
 msgid "components.nutrition.coach.explainerWeight"
 msgstr ""
-#. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:
-msgid "settings.integrations.agentAccess"
-msgstr "Agent access"
-
-#. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:
-msgid "settings.integrations.agentAccessCaption"
-msgstr "Share temporary workout access with your own AI agent."
-
-#. js-lingui-explicit-id
-#: app/(tabs)/settings.tsx:
-msgid "settings.integrations.agentAccessA11y"
-msgstr "Open Agent access settings"
-
-#. js-lingui-explicit-id
-#: app/settings/_layout.tsx:
-msgid "settings.agentAccess.title"
-msgstr "Agent access"

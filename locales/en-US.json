@@ -1,4 +1,19 @@
 {
+  "floatingTabBar.tabs.agent": {
+    "message": "Agent",
+    "srcHash": "046d4552bece",
+    "origin": "human"
+  },
+  "tabs.agent.title": {
+    "message": "Agent",
+    "srcHash": "63715586e036",
+    "origin": "human"
+  },
+  "tabs.agent.header": {
+    "message": "Agent",
+    "srcHash": "191df9f69623",
+    "origin": "human"
+  },
   "settings.integrations.agentAccess": {
     "message": "Agent access",
     "srcHash": "4651ea5ab936",
