@@ -1,8 +1,9 @@
 // BLD agent-chat slice two: fresh responsive state evidence at 360 and 700 dp.
 import { expect, test } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
+import path from "node:path";
 
-const EVIDENCE = "/Volumes/External2TB/alan-system-data/opencode-tmp/opencode/agent-slice2b";
+const EVIDENCE = path.resolve(__dirname, "../../.pixelslop/screenshots/scenarios/agent-chat");
 const proposal = { schemaVersion: "1", kind: "template-proposal", template: { name: "Progressive Cable Plan", notes: "Small load progress after all reps are clean.", exercises: [{ exerciseId: "voltra-001", targetSets: 3, targetReps: "8-10", restSeconds: 90 }] } };
 
 for (const width of [360, 700]) {
