@@ -44,6 +44,8 @@ export function createChatPrompt(agentUrl: string): string {
 1. Read the snapshot, schema, instructions, active state, and expiry:
    curl -A "CableSnapAgent/1.0" --max-time 30 '${getUrl}'
 
+Immediately after your first read, post one short opening message. Say what you read, including the session count and date range, then ask what the user wants help with. Post a template proposal only when useful or asked; do not propose one by default.
+
 2. Post a text reply when useful:
    curl -A "CableSnapAgent/1.0" --max-time 30 -H 'Content-Type: application/json' -d '{"kind":"text","text":"Your reply"}' '${agentUrl}'
 

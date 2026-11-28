@@ -75,7 +75,7 @@ export default function AgentScreen() {
   const tabBarHeight = useFloatingTabBarHeight();
   const agent = useAgentChat();
   const expired = agent.status === "expired";
-  const statusText = expired ? "Expired · tap to renew" : agent.status === "connected" ? `Connected · expires in ${Math.max(1, Math.ceil(((agent.chat?.expires_at ?? agent.now) - agent.now) / 3_600_000))}h` : agent.status === "error" ? "Couldn't connect to your agent. Check your connection and try again." : "Waiting for your agent";
+  const statusText = expired ? "Expired · tap to renew" : agent.status === "connected" ? "Your agent is connected" : agent.status === "error" ? "Couldn't connect to your agent. Check your connection and try again." : "Waiting for your agent";
   return (
     <View testID="agent-screen" style={[styles.screen, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { backgroundColor: colors.surface }]}><ChatPicker agent={agent} /></View>
@@ -83,7 +83,7 @@ export default function AgentScreen() {
       <View style={[styles.body, { paddingHorizontal: layout.horizontalPadding, paddingBottom: tabBarHeight + spacing.lg }]}>
         {agent.chat ? <>
           <FlashList testID="agent-chat-list" data={agent.messages} keyExtractor={(item) => item.id} renderItem={({ item }) => <MessageBubble message={item} agent={agent} colors={colors} />} contentContainerStyle={styles.messages} ListEmptyComponent={<Text variant="caption">Your agent will reply after you send the copied prompt.</Text>} />
-          {!expired ? <><Button label="Copy prompt again" onPress={agent.copyPrompt} variant="outline" testID="agent-copy-prompt-again" />{agent.messages.some((message) => message.role === "agent" || message.kind === "proposal") ? <Composer agent={agent} /> : null}</> : null}
+          {!expired ? <><Button label="Copy prompt again" onPress={agent.copyPrompt} variant="outline" testID="agent-copy-prompt-again" /><Composer agent={agent} /></> : null}
         </> : <View testID="agent-empty-state" style={styles.empty}>
           <View style={[styles.robotCircle, { backgroundColor: colors.primaryContainer }]}><MaterialCommunityIcons name="robot-outline" size={32} /></View>
           <Text variant="title">Chat with your agent</Text>

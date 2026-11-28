@@ -8,7 +8,7 @@ const mockRenew = jest.fn(async (session: unknown, snapshot: unknown) => { void 
 const mockImport = jest.fn(async (value: unknown) => { void value; return "template-id"; });
 const mockSend = jest.fn();
 const mockSetOutcome = jest.fn();
-const mockPoll = jest.fn<Promise<{ expiresAt: number; messages: AgentMessageRow[] }>, [unknown, number, boolean, AbortSignal?]>(async () => ({ expiresAt: mockChat.expires_at, messages: [] }));
+const mockPoll = jest.fn<Promise<{ expiresAt: number; agentReadAt: number | null; messages: AgentMessageRow[] }>, [unknown, number, boolean, AbortSignal?]>(async () => ({ expiresAt: mockChat.expires_at, agentReadAt: null, messages: [] }));
 const mockToastError = jest.fn();
 const mockLeave = jest.fn<Promise<void>, [unknown]>(async () => undefined);
 const mockCreate = jest.fn<Promise<unknown>, [unknown]>();
@@ -59,7 +59,7 @@ const proposal = {
 
 beforeEach(() => {
   jest.clearAllMocks(); mockMessages = []; mockFocused = true; mockAppState = "active"; mockAppStateListeners.clear();
-  mockPoll.mockResolvedValue({ expiresAt: mockChat.expires_at, messages: [] });
+  mockPoll.mockResolvedValue({ expiresAt: mockChat.expires_at, agentReadAt: null, messages: [] });
   mockRenew.mockResolvedValue({ expiresAt: Date.now() + 86_400_000 });
   mockSetOutcome.mockImplementation(async (id: string, outcome: "approved" | "rejected") => {
     mockMessages = mockMessages.map((message) => message.id === id ? { ...message, outcome } : message);
@@ -77,6 +77,14 @@ test("BLD agent-chat AC4 selecting an unexpired chat renews and refreshes its sn
   await act(async () => { await result.current.selectChat(mockChat); });
   expect(mockSnapshot).toHaveBeenCalledTimes(1);
   expect(mockRenew).toHaveBeenCalledTimes(1);
+  unmount();
+});
+
+test("BLD first-contact agent read connects the chat before any agent message", async () => {
+  mockPoll.mockResolvedValue({ expiresAt: mockChat.expires_at, agentReadAt: Date.now(), messages: [] });
+  const { result, unmount } = renderHook(() => useAgentChat());
+  await waitFor(() => expect(result.current.status).toBe("connected"));
+  expect(result.current.messages).toEqual([]);
   unmount();
 });
 
@@ -113,8 +121,8 @@ test("BLD agent-chat AC5 approval stays approved after relay failure and retries
 });
 
 test("BLD live-loop AC5 switching chats aborts the old poll and ignores its stale result", async () => {
-  let resolveOld!: (value: { expiresAt: number; messages: AgentMessageRow[] }) => void;
-  const oldResult = new Promise<{ expiresAt: number; messages: AgentMessageRow[] }>((resolve) => { resolveOld = resolve; });
+  let resolveOld!: (value: { expiresAt: number; agentReadAt: number | null; messages: AgentMessageRow[] }) => void;
+  const oldResult = new Promise<{ expiresAt: number; agentReadAt: number | null; messages: AgentMessageRow[] }>((resolve) => { resolveOld = resolve; });
   mockPoll.mockImplementationOnce((_session, _after, _wait, signal) => {
     expect(signal).toBeDefined();
     return oldResult as never;
@@ -125,7 +133,7 @@ test("BLD live-loop AC5 switching chats aborts the old poll and ignores its stal
   await act(async () => { await result.current.selectChat(second); });
   await waitFor(() => expect(mockPoll).toHaveBeenCalledTimes(2));
   expect((mockPoll.mock.calls[0][3] as AbortSignal).aborted).toBe(true);
-  await act(async () => { resolveOld({ expiresAt: Date.now() + 60_000, messages: [] }); });
+  await act(async () => { resolveOld({ expiresAt: Date.now() + 60_000, agentReadAt: null, messages: [] }); });
   expect(result.current.chat?.id).toBe(second.id);
   expect(mockLeave).toHaveBeenCalledTimes(1);
   unmount();

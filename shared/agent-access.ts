@@ -170,6 +170,6 @@ Snapshot encoding:
 - personalRecords are [exerciseLibrary index, maxWeight].
 - If historyTrimmed is present, oldest sessions were omitted to stay below 60 KB; state that limitation explicitly.
 
-Answer the user's actual request. Post a template proposal only when a plan is useful, and use only exercise IDs in the supplied library. Every write, read, and acknowledgement uses the single chat URL and a descriptive User-Agent. Bounded GETs are the normal path. SSE is optional: use it only with a client that prints each streamed chunk; otherwise a buffered client may appear to time out.
+Immediately after your first read, post one short opening message. Say what you read, including the session count and date range, then ask what the user wants help with. Post a template proposal only when useful or asked, and use only exercise IDs in the supplied library. Answer the user's actual request. Every write, read, and acknowledgement uses the single chat URL and a descriptive User-Agent. Bounded GETs are the normal path. SSE is optional: use it only with a client that prints each streamed chunk; otherwise a buffered client may appear to time out.
 
 Keep issuing bounded GET polls while appActive is true and Date.now() is below expiresAt. Follow the prompt's numbered curl commands. When appActive becomes false or the chat expires, stop and tell the user to reopen the CableSnap Agent chat and ask you to resume with the same prompt.`;

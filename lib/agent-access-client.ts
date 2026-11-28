@@ -91,7 +91,7 @@ export async function acknowledgeAgentChat(session: Pick<AgentChatSession, "sess
 }
 
 export async function pollAgentChat(session: Pick<AgentChatSession, "sessionId" | "ownerToken">, after: number, longPoll = false, signal?: AbortSignal) {
-  return request<{ expiresAt: number; messages: AgentChatMessage[] }>(
+  return request<{ expiresAt: number; agentReadAt: number | null; messages: AgentChatMessage[] }>(
     `/v2/chats/${session.sessionId}/messages?after=${Math.max(0, after)}${longPoll ? "&wait=25" : ""}`,
     { method: "GET", headers: { Authorization: `Bearer ${session.ownerToken}` }, signal },
   );

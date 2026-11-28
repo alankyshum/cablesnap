@@ -31,6 +31,7 @@ export function useAgentChat() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [proposalErrors, setProposalErrors] = useState<Record<string, string>>({});
+  const [agentReadAt, setAgentReadAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [appActive, setAppActive] = useState(() => AppState.currentState === "active");
   const selectedId = useRef<string | null>(null);
@@ -99,6 +100,7 @@ export function useAgentChat() {
   const applyPollResult = useCallback(async (target: AgentChatRow, result: Awaited<ReturnType<typeof pollAgentChat>>, controller: AbortController) => {
     const stale = () => controller.signal.aborted || selectedId.current !== target.id;
     if (stale()) return false;
+    setAgentReadAt(typeof result.agentReadAt === "number" ? result.agentReadAt : null);
     await storeAgentMessages(target, result.messages);
     if (stale()) return false;
     let updated = target;
@@ -162,6 +164,7 @@ export function useAgentChat() {
       await saveAgentChatCredential(active.id, created.ownerToken);
       lastRenewed.current[active.id] = Date.now();
       selectedId.current = active.id;
+      setAgentReadAt(null);
       setChat(active);
       await refreshHistory(active);
       reportRecovery();
@@ -174,6 +177,7 @@ export function useAgentChat() {
     stopPolling();
     if (chat && chat.id !== selected.id) void leave(chat);
     selectedId.current = selected.id;
+    setAgentReadAt(null);
     setBusy(true);
     lastRenewed.current[selected.id] = Date.now();
     try {
@@ -262,9 +266,9 @@ export function useAgentChat() {
   const status: AgentChatStatus = useMemo(() => {
     if (error) return "error";
     if (chat && chat.expires_at <= now) return "expired";
-    if (messages.some((message) => message.role === "agent" || message.kind === "proposal")) return "connected";
+    if (agentReadAt !== null || messages.some((message) => message.role === "agent" || message.kind === "proposal")) return "connected";
     return "waiting";
-  }, [chat, error, messages, now]);
+  }, [agentReadAt, chat, error, messages, now]);
 
   return { chat, chats, messages, exerciseNames, proposalErrors, busy, status, start, selectChat, copyPrompt, renew, send, respondToProposal, retry, now };
 }

@@ -68,6 +68,10 @@ test("BLD agent-chat routes maintain one live invocation and preserve v1", async
   assert.match(created.prompt, /context=1/);
   assert.match(created.prompt, /keepPolling|pollUntil/);
   assert.match(created.prompt, /-d '\{"kind":"proposal"/);
+  assert.match(created.prompt, /immediately after your first read/i);
+  assert.match(created.prompt, /session count and date range/i);
+  assert.match(created.prompt, /ask what the user wants help with/i);
+  assert.match(created.prompt, /template proposal only when useful or asked/i);
 
   const ownerHeaders = { Authorization: `Bearer ${created.ownerToken}` };
   const sessionId = new URL(created.agentUrl).pathname.split("/")[3];
@@ -80,6 +84,9 @@ test("BLD agent-chat routes maintain one live invocation and preserve v1", async
   assert.equal(initial.snapshotVersion, 0);
   assert.equal(initial.keepPolling, true);
   assert.ok(initial.pollUntil <= initial.expiresAt);
+  const readState = await fetch(`${origin}/v2/chats/${sessionId}/messages?after=0`, { headers: ownerHeaders }).then((response) => response.json()) as { agentReadAt: number | null; messages: unknown[] };
+  assert.ok(readState.agentReadAt && readState.agentReadAt <= Date.now());
+  assert.equal(readState.messages.length, 0, "agent read is visible before the first agent message");
   const repeated = await fetch(`${localAgentUrl}&after=0&wait=0`).then((response) => response.text());
   assert.equal("snapshot" in JSON.parse(repeated), false);
   const sse = await fetch(`${localAgentUrl}&stream=1&after=0`);
@@ -94,7 +101,8 @@ test("BLD agent-chat routes maintain one live invocation and preserve v1", async
   const textResponse = await fetch(localAgentUrl, json({ kind: "text", text: "Your logged Bench Press top weight is 50 kg." }));
   assert.equal(textResponse.status, 201);
   const text = await textResponse.json() as { seq: number };
-  const ownerMessages = await fetch(`${origin}/v2/chats/${sessionId}/messages?after=0`, { headers: ownerHeaders }).then((response) => response.json()) as { messages: Array<{ seq: number; text: string }> };
+  const ownerMessages = await fetch(`${origin}/v2/chats/${sessionId}/messages?after=0`, { headers: ownerHeaders }).then((response) => response.json()) as { agentReadAt: number | null; messages: Array<{ seq: number; text: string }> };
+  assert.ok(ownerMessages.agentReadAt && ownerMessages.agentReadAt <= Date.now(), "owner poll exposes the server-recorded agent read time");
   assert.equal(ownerMessages.messages[0].text, "Your logged Bench Press top weight is 50 kg.");
   await fetch(`${origin}/v2/chats/${sessionId}/messages`, json({ through: text.seq }, created.ownerToken));
 

@@ -100,6 +100,7 @@ export class RelaySession extends DurableObject<Env> {
         CREATE TABLE IF NOT EXISTS messages (seq INTEGER PRIMARY KEY AUTOINCREMENT, delivery_seq INTEGER NOT NULL DEFAULT 0, id TEXT NOT NULL, role TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'text', text TEXT NOT NULL, created_at TEXT NOT NULL, proposal TEXT);
         CREATE TABLE IF NOT EXISTS session_auth (id INTEGER PRIMARY KEY CHECK(id = 1), owner_hash TEXT NOT NULL, agent_hash TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS owner_presence (id INTEGER PRIMARY KEY CHECK(id = 1), seen_at INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS agent_reads (id INTEGER PRIMARY KEY CHECK(id = 1), read_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS event_receipts (id TEXT PRIMARY KEY, seq INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS snapshot_state (id INTEGER PRIMARY KEY CHECK(id = 1), version INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS message_cursors (role TEXT PRIMARY KEY, cursor INTEGER NOT NULL);
@@ -123,6 +124,7 @@ export class RelaySession extends DurableObject<Env> {
     this.ctx.storage.sql.exec("DELETE FROM proposals");
     this.ctx.storage.sql.exec("DELETE FROM messages");
     this.ctx.storage.sql.exec("DELETE FROM event_receipts");
+    this.ctx.storage.sql.exec("DELETE FROM agent_reads");
     this.ctx.storage.sql.exec("DELETE FROM session_state");
     this.ctx.storage.sql.exec("INSERT OR REPLACE INTO message_cursors VALUES ('user', 0), ('agent', 0)");
     this.ctx.storage.sql.exec("INSERT OR REPLACE INTO snapshot_state VALUES (1, 0)");
@@ -141,6 +143,7 @@ export class RelaySession extends DurableObject<Env> {
     const pollWindowMs = numericEnv(this.env.AGENT_POLL_WINDOW_MS, DEFAULT_AGENT_POLL_WINDOW_MS, 1000, 3_600_000);
     do {
       const row = this.active(agentHash, "agent");
+      this.ctx.storage.sql.exec("INSERT INTO agent_reads VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET read_at = excluded.read_at", Date.now());
       const messages = this.chatMessages("user", after);
       const seenAt = Number(this.ctx.storage.sql.exec<{ seen_at: number }>("SELECT seen_at FROM owner_presence WHERE id = 1").toArray()[0]?.seen_at ?? 0);
       const pollUntil = Math.min(row.expires_at, seenAt + pollWindowMs);
@@ -209,18 +212,19 @@ export class RelaySession extends DurableObject<Env> {
     return expiresAt;
   }
 
-  async pollMessages(ownerHash: string, after: number, waitSeconds = 0): Promise<{ expiresAt: number; messages: StoredChatMessage[] }> {
+  async pollMessages(ownerHash: string, after: number, waitSeconds = 0): Promise<{ expiresAt: number; agentReadAt: number | null; messages: StoredChatMessage[] }> {
     this.active(ownerHash, "owner");
     this.ctx.storage.sql.exec("INSERT OR REPLACE INTO owner_presence VALUES (1, ?)", Date.now());
     const deadline = Date.now() + waitSeconds * 1000;
     do {
       const row = this.active(ownerHash, "owner");
       const messages = this.chatMessages("agent", after);
-      if (messages.length > 0 || waitSeconds === 0 || Date.now() >= deadline) return { expiresAt: row.expires_at, messages };
+      const agentReadAt = this.agentReadAt();
+      if (messages.length > 0 || agentReadAt !== null || waitSeconds === 0 || Date.now() >= deadline) return { expiresAt: row.expires_at, agentReadAt, messages };
       await new Promise((resolve) => setTimeout(resolve, 500));
     } while (Date.now() < deadline);
     const row = this.active(ownerHash, "owner");
-    return { expiresAt: row.expires_at, messages: this.chatMessages("agent", after) };
+    return { expiresAt: row.expires_at, agentReadAt: this.agentReadAt(), messages: this.chatMessages("agent", after) };
   }
 
   async acknowledgeMessages(tokenHash: string, role: "owner" | "agent", through: number): Promise<number> {
@@ -232,6 +236,11 @@ export class RelaySession extends DurableObject<Env> {
   async leave(ownerHash: string): Promise<void> {
     this.active(ownerHash, "owner");
     this.ctx.storage.sql.exec("DELETE FROM owner_presence WHERE id = 1");
+  }
+
+  private agentReadAt(): number | null {
+    const row = this.ctx.storage.sql.exec<{ read_at: number }>("SELECT read_at FROM agent_reads WHERE id = 1").toArray()[0];
+    return row ? Number(row.read_at) : null;
   }
 
   private chatCursor(role: "user" | "agent"): number {
@@ -286,6 +295,7 @@ export class RelaySession extends DurableObject<Env> {
     this.ctx.storage.sql.exec("DELETE FROM messages");
     this.ctx.storage.sql.exec("DELETE FROM event_receipts");
     this.ctx.storage.sql.exec("DELETE FROM owner_presence");
+    this.ctx.storage.sql.exec("DELETE FROM agent_reads");
     this.ctx.storage.sql.exec("DELETE FROM session");
     this.ctx.storage.sql.exec("INSERT OR REPLACE INTO session_state VALUES (1, ?)", state);
   }

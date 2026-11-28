@@ -17,7 +17,7 @@ Two-way chat with the user's own HTTP-capable AI agent through a private relay. 
 
 ## How to get to it (user POV)
 - Tap **Agent** in the floating tab bar, then **Copy prompt** and paste it into the agent app.
-- The reply box appears after the agent's first reply or proposal.
+- The reply box is usable immediately after the prompt is copied; text waits for the agent to read. The relay marks the agent connected as soon as it reads the chat, even before its first reply.
 - `/settings/agent-access` only redirects to `/agent`.
 
 ## Code entry points

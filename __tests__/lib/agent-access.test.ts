@@ -41,6 +41,10 @@ describe("BLD-5100 Agent access contract", () => {
     expect(AGENT_CHAT_SKILL).toContain("Keep issuing bounded GET polls");
     expect(AGENT_CHAT_SKILL).toContain("SSE is optional");
     expect(AGENT_CHAT_SKILL).toContain("weightUnit");
+    expect(AGENT_CHAT_SKILL).toMatch(/immediately after (?:your )?first read|right after (?:your )?first read/i);
+    expect(AGENT_CHAT_SKILL).toMatch(/what you (?:read|found).*(?:session count|date range)|(?:session count|date range).*question/i);
+    expect(AGENT_CHAT_SKILL).toMatch(/ask.*what.*(?:help|want|goal)/i);
+    expect(AGENT_CHAT_SKILL).toMatch(/template.*only.*(?:useful|asked)/i);
   });
 
   it("BLD-5100 AC9 rejects schema-invalid and oversized proposals", () => {
