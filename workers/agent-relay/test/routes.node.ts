@@ -128,8 +128,12 @@ test("BLD agent-chat routes maintain one live invocation and preserve v1", async
   const secondDedupe = await readEvent(dedupeReader) as { messages: unknown[] };
   assert.equal(secondDedupe.messages.length, 0, "SSE advances its cursor instead of resending unacked messages");
   await dedupeReader.cancel();
-  const renewed = await fetch(`${origin}/v2/chats/${sessionId}/renew`, json({ snapshot }, created.ownerToken));
+  const renewed = await fetch(`${origin}/v2/chats/${sessionId}/renew`, json({ snapshot: { ...snapshot, generatedAt: "2026-11-28T01:00:00.000Z" } }, created.ownerToken));
   assert.equal(renewed.status, 200);
+  const unchanged = await fetch(`${localAgentUrl}&after=${approval.seq}&wait=0`).then((response) => response.json()) as { snapshotVersion: number };
+  assert.equal(unchanged.snapshotVersion, 0, "freshness metadata alone must keep the version and avoid agent re-download");
+  const changedSnapshot = { ...snapshot, sessions: [...snapshot.sessions, snapshot.sessions[0]] };
+  assert.equal((await fetch(`${origin}/v2/chats/${sessionId}/renew`, json({ snapshot: changedSnapshot }, created.ownerToken))).status, 200);
   const refreshed = await fetch(`${localAgentUrl}&after=${approval.seq}&wait=0`).then((response) => response.json()) as { snapshotVersion: number };
   assert.equal(refreshed.snapshotVersion, 1);
   assert.equal((await fetch(`${origin}/v2/chats/${sessionId}/presence`, { method: "DELETE", headers: ownerHeaders })).status, 204);

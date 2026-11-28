@@ -1,6 +1,7 @@
 // BLD agent-chat: first-contact composer remains usable while waiting for an agent.
 import { act, fireEvent, render } from "@testing-library/react-native";
 import type { ReactNode } from "react";
+import { KeyboardAvoidingView, Platform } from "react-native";
 import type { AgentChatRow } from "@/lib/db/schema";
 
 const mockSend = jest.fn(async () => true);
@@ -33,4 +34,15 @@ test("BLD first-contact composer is usable before the first agent message", asyn
   await act(async () => { fireEvent.press(send); });
   expect(mockSend).toHaveBeenCalledWith("Analyze my recent strength trend");
   expect(view.getByTestId("agent-status-waiting")).toBeTruthy();
+});
+
+test("BLD Android composer moves above the software keyboard", () => {
+  const original = Platform.OS;
+  Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+  try {
+    const view = render(<AgentScreen />);
+    expect(view.UNSAFE_getByType(KeyboardAvoidingView).props.behavior).toBe("height");
+  } finally {
+    Object.defineProperty(Platform, "OS", { configurable: true, value: original });
+  }
 });

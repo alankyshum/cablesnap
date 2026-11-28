@@ -59,6 +59,17 @@ async function digest(value: string): Promise<string> {
     .join("");
 }
 
+async function snapshotContentHash(snapshot: AgentSnapshot): Promise<string> {
+  return digest(JSON.stringify({
+    schemaVersion: snapshot.schemaVersion,
+    scope: snapshot.scope,
+    sessions: snapshot.sessions,
+    templates: snapshot.templates,
+    exerciseLibrary: snapshot.exerciseLibrary,
+    personalRecords: snapshot.personalRecords,
+  }));
+}
+
 function bearer(request: Request): string {
   const value = request.headers.get("Authorization");
   return value?.startsWith("Bearer ") ? value.slice(7) : "";
@@ -204,10 +215,15 @@ export class RelaySession extends DurableObject<Env> {
   async renew(ownerHash: string, snapshot: AgentSnapshot, expiresAt: number): Promise<number> {
     const auth = this.ctx.storage.sql.exec<{ owner_hash: string; agent_hash: string }>("SELECT owner_hash, agent_hash FROM session_auth WHERE id = 1").toArray()[0];
     if (!auth || !safeCapabilityEqual(ownerHash, auth.owner_hash)) throw new RequestError("invalid token", 401);
-    this.ctx.storage.sql.exec("INSERT OR REPLACE INTO session VALUES (1, ?, ?, ?, ?)", auth.owner_hash, auth.agent_hash, expiresAt, JSON.stringify(snapshot));
+    const stored = this.ctx.storage.sql.exec<{ snapshot: string }>("SELECT snapshot FROM session WHERE id = 1").toArray()[0];
+    const snapshotChanged = !stored || await snapshotContentHash(JSON.parse(stored.snapshot) as AgentSnapshot) !== await snapshotContentHash(snapshot);
+    this.ctx.storage.sql.exec("UPDATE session SET expires_at = ? WHERE id = 1", expiresAt);
+    if (snapshotChanged) {
+      this.ctx.storage.sql.exec("UPDATE session SET snapshot = ? WHERE id = 1", JSON.stringify(snapshot));
+      this.ctx.storage.sql.exec("INSERT INTO snapshot_state VALUES (1, 1) ON CONFLICT(id) DO UPDATE SET version = version + 1");
+      this.ctx.storage.sql.exec("DELETE FROM proposals");
+    }
     this.ctx.storage.sql.exec("INSERT OR REPLACE INTO owner_presence VALUES (1, ?)", Date.now());
-    this.ctx.storage.sql.exec("INSERT INTO snapshot_state VALUES (1, 1) ON CONFLICT(id) DO UPDATE SET version = version + 1");
-    this.ctx.storage.sql.exec("DELETE FROM proposals");
     await this.ctx.storage.setAlarm(expiresAt);
     return expiresAt;
   }

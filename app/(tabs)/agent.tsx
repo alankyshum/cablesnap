@@ -1,6 +1,6 @@
 import { FlashList } from "@shopify/flash-list";
 import { useState } from "react";
-import { Modal, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { Button } from "@/components/ui/button";
@@ -77,12 +77,13 @@ export default function AgentScreen() {
   const expired = agent.status === "expired";
   const statusText = expired ? "Expired · tap to renew" : agent.status === "connected" ? "Your agent is connected" : agent.status === "error" ? "Couldn't connect to your agent. Check your connection and try again." : "Waiting for your agent";
   return (
+    <KeyboardAvoidingView testID="agent-keyboard-avoid" style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
     <View testID="agent-screen" style={[styles.screen, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { backgroundColor: colors.surface }]}><ChatPicker agent={agent} /></View>
       <View testID={`agent-status-${agent.status}`} accessibilityLiveRegion="polite" style={[styles.status, { backgroundColor: colors.surface }]}><Text variant="caption">{statusText}</Text>{expired ? <Button label="Renew" onPress={agent.renew} loading={agent.busy} testID="agent-renew-chat" /> : null}{agent.status === "error" ? <Button label="Retry" onPress={agent.retry} testID="agent-retry" variant="outline" /> : null}</View>
       <View style={[styles.body, { paddingHorizontal: layout.horizontalPadding, paddingBottom: tabBarHeight + spacing.lg }]}>
         {agent.chat ? <>
-          <FlashList testID="agent-chat-list" data={agent.messages} keyExtractor={(item) => item.id} renderItem={({ item }) => <MessageBubble message={item} agent={agent} colors={colors} />} contentContainerStyle={styles.messages} ListEmptyComponent={<Text variant="caption">Your agent will reply after you send the copied prompt.</Text>} />
+          <FlashList testID="agent-chat-list" data={agent.messages} keyExtractor={(item) => item.id} renderItem={({ item }) => <MessageBubble message={item} agent={agent} colors={colors} />} contentContainerStyle={styles.messages} keyboardShouldPersistTaps="handled" ListEmptyComponent={<Text variant="caption">Your agent will reply after you send the copied prompt.</Text>} />
           {!expired ? <><Button label="Copy prompt again" onPress={agent.copyPrompt} variant="outline" testID="agent-copy-prompt-again" /><Composer agent={agent} /></> : null}
         </> : <View testID="agent-empty-state" style={styles.empty}>
           <View style={[styles.robotCircle, { backgroundColor: colors.primaryContainer }]}><MaterialCommunityIcons name="robot-outline" size={32} /></View>
@@ -93,6 +94,7 @@ export default function AgentScreen() {
         </View>}
       </View>
     </View>
+    </KeyboardAvoidingView>
   );
 }
 

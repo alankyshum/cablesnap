@@ -27,6 +27,7 @@ marker) at release time.
 - Hardened **Agent** chat for large workout histories and Android: copy prompt is reliable on Hermes, long chats stay below the relay cap, and agents continue only while the chat is open.
 - Fixed **Agent** chat live polling so brief backgrounding does not stop the agent, user approvals and replies cannot be skipped, and connection failures show a single Retry instead of looping indefinitely.
 - Fixed **Agent** chat first contact: the agent is prompted to open the conversation after reading your history, and you can type immediately while the app waits for it to connect.
+- Fixed **Agent** chat on Android so Send reply stays above the keyboard, and avoids refreshing unchanged workout data when returning to the app.
 - **Internal: F-Droid recipe CI now trusts its mounted fdroiddata workspace**, allowing the automated four-ABI recipe build to run after a release.
 - **Internal: F-Droid recipe CI removes a stale scanner ignore**, preventing the current Expo dependency graph from blocking all four ABI builds before Gradle runs.
 - **Internal: F-Droid recipe CI installs shared build packages once**, allowing all four ABI entries to run sequentially in its reusable container.
