@@ -12,6 +12,7 @@ import {
   type AgentTemplateProposal,
 } from "../../../shared/agent-access";
 import { randomCapability, safeCapabilityEqual } from "./security";
+import { OWNER_ACTIVE_WINDOW_MS, compactChatEnvelope, createChatPrompt, proposalExerciseIds } from "./chat-envelope.ts";
 
 type StoredSession = {
   ownerHash: string;
@@ -21,6 +22,7 @@ type StoredSession = {
 };
 type StoredProposal = { id: string; submittedAt: string; proposal: AgentTemplateProposal };
 type StoredChatMessage = { id: string; seq: number; role: "user" | "agent"; kind: "text" | "proposal" | "event"; text: string; createdAt: string; proposal?: AgentTemplateProposal };
+type ChatEnvelope = { snapshot: AgentSnapshot; messages: StoredChatMessage[]; expiresAt: number; appActive: boolean; snapshotRefreshed: boolean };
 
 interface Env {
   AGENT_RELAY: DurableObjectNamespace<RelaySession>;
@@ -93,6 +95,8 @@ export class RelaySession extends DurableObject<Env> {
         CREATE TABLE IF NOT EXISTS session_state (id INTEGER PRIMARY KEY CHECK(id = 1), state TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS messages (seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, role TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'text', text TEXT NOT NULL, created_at TEXT NOT NULL, proposal TEXT);
         CREATE TABLE IF NOT EXISTS session_auth (id INTEGER PRIMARY KEY CHECK(id = 1), owner_hash TEXT NOT NULL, agent_hash TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS owner_presence (id INTEGER PRIMARY KEY CHECK(id = 1), seen_at INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS event_receipts (id TEXT PRIMARY KEY, seq INTEGER NOT NULL);
       `);
     });
   }
@@ -103,6 +107,7 @@ export class RelaySession extends DurableObject<Env> {
     if (renewable) this.ctx.storage.sql.exec("INSERT OR REPLACE INTO session_auth VALUES (1, ?, ?)", session.ownerHash, session.agentHash);
     this.ctx.storage.sql.exec("DELETE FROM proposals");
     this.ctx.storage.sql.exec("DELETE FROM messages");
+    this.ctx.storage.sql.exec("DELETE FROM event_receipts");
     this.ctx.storage.sql.exec("DELETE FROM session_state");
     await this.ctx.storage.setAlarm(session.expiresAt);
   }
@@ -112,17 +117,31 @@ export class RelaySession extends DurableObject<Env> {
     return JSON.parse(row.snapshot) as AgentSnapshot;
   }
 
-  async chatEnvelope(agentHash: string, after: number): Promise<{ snapshot: AgentSnapshot; messages: StoredChatMessage[]; expiresAt: number }> {
+  async chatEnvelope(agentHash: string, after: number, waitSeconds = 0): Promise<{ snapshot: AgentSnapshot; messages: StoredChatMessage[]; expiresAt: number; appActive: boolean; snapshotRefreshed: boolean }> {
+    const deadline = Date.now() + waitSeconds * 1000;
+    do {
+      const row = this.active(agentHash, "agent");
+      const messages = this.chatMessages("user", after);
+      const seenAt = Number(this.ctx.storage.sql.exec<{ seen_at: number }>("SELECT seen_at FROM owner_presence WHERE id = 1").toArray()[0]?.seen_at ?? 0);
+      const appActive = Date.now() - seenAt <= OWNER_ACTIVE_WINDOW_MS;
+      if (messages.length > 0 || waitSeconds === 0 || Date.now() >= deadline || !appActive) {
+        const snapshotRefreshed = this.ctx.storage.sql.exec<{ state: string }>("SELECT state FROM session_state WHERE id = 1").toArray()[0]?.state === "refreshed";
+        return { snapshot: JSON.parse(row.snapshot) as AgentSnapshot, messages, expiresAt: row.expires_at, appActive, snapshotRefreshed };
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    } while (Date.now() < deadline);
     const row = this.active(agentHash, "agent");
-    const messages = this.chatMessages("user", after);
-    return { snapshot: JSON.parse(row.snapshot) as AgentSnapshot, messages, expiresAt: row.expires_at };
+    const ownerLastSeenAt = Number(this.ctx.storage.sql.exec<{ seen_at: number }>("SELECT seen_at FROM owner_presence WHERE id = 1").toArray()[0]?.seen_at ?? 0);
+    const appActive = Date.now() - ownerLastSeenAt <= OWNER_ACTIVE_WINDOW_MS;
+    const snapshotRefreshed = this.ctx.storage.sql.exec<{ state: string }>("SELECT state FROM session_state WHERE id = 1").toArray()[0]?.state === "refreshed";
+    return { snapshot: JSON.parse(row.snapshot) as AgentSnapshot, messages: this.chatMessages("user", after), expiresAt: row.expires_at, appActive, snapshotRefreshed };
   }
 
   async submitChat(agentHash: string, body: { kind: "text"; text: string } | { kind: "proposal"; proposal: AgentTemplateProposal; text: string }): Promise<StoredChatMessage> {
     const row = this.active(agentHash, "agent");
     if (body.kind === "proposal") {
       const snapshot = JSON.parse(row.snapshot) as AgentSnapshot;
-      const library = new Set(snapshot.exerciseLibrary.map((item) => String((item as { id?: unknown }).id ?? "")));
+      const library = proposalExerciseIds(snapshot);
       const missing = body.proposal.template.exercises.find(({ exerciseId }) => !library.has(exerciseId));
       if (missing) throw new RequestError(`exerciseId is not in the user's library: ${missing.exerciseId}`, 422);
     }
@@ -138,14 +157,20 @@ export class RelaySession extends DurableObject<Env> {
     return item;
   }
 
-  async submitUser(ownerHash: string, body: { kind: "text" | "event"; text: string }): Promise<StoredChatMessage> {
+  async submitUser(ownerHash: string, body: { kind: "text" | "event"; text: string; idempotencyKey?: string }): Promise<StoredChatMessage> {
     this.active(ownerHash, "owner");
-    const item: StoredChatMessage = { id: crypto.randomUUID(), seq: 0, role: "user", kind: body.kind, text: body.text, createdAt: new Date().toISOString() };
+    const id = body.idempotencyKey || crypto.randomUUID();
+    if (body.idempotencyKey) {
+      const receipt = this.ctx.storage.sql.exec<{ seq: number }>("SELECT seq FROM event_receipts WHERE id = ?", id).toArray()[0];
+      if (receipt) return { id, seq: Number(receipt.seq), role: "user", kind: body.kind, text: body.text, createdAt: new Date().toISOString() };
+    }
+    const item: StoredChatMessage = { id, seq: 0, role: "user", kind: body.kind, text: body.text, createdAt: new Date().toISOString() };
     const cursor = this.ctx.storage.sql.exec(
       "INSERT INTO messages (id, role, kind, text, created_at) VALUES (?, ?, ?, ?, ?) RETURNING seq",
       item.id, item.role, item.kind, item.text, item.createdAt,
     ).toArray()[0];
     item.seq = Number(cursor.seq);
+    if (body.idempotencyKey) this.ctx.storage.sql.exec("INSERT INTO event_receipts (id, seq) VALUES (?, ?)", id, item.seq);
     return item;
   }
 
@@ -153,16 +178,25 @@ export class RelaySession extends DurableObject<Env> {
     const auth = this.ctx.storage.sql.exec<{ owner_hash: string; agent_hash: string }>("SELECT owner_hash, agent_hash FROM session_auth WHERE id = 1").toArray()[0];
     if (!auth || !safeCapabilityEqual(ownerHash, auth.owner_hash)) throw new RequestError("invalid token", 401);
     this.ctx.storage.sql.exec("INSERT OR REPLACE INTO session VALUES (1, ?, ?, ?, ?)", auth.owner_hash, auth.agent_hash, expiresAt, JSON.stringify(snapshot));
+    this.ctx.storage.sql.exec("INSERT OR REPLACE INTO session_state VALUES (1, 'refreshed')");
     this.ctx.storage.sql.exec("DELETE FROM proposals");
-    this.ctx.storage.sql.exec("INSERT OR REPLACE INTO session_state VALUES (1, 'active')");
     await this.ctx.storage.setAlarm(expiresAt);
     return expiresAt;
   }
 
-  async pollMessages(ownerHash: string, after: number): Promise<{ expiresAt: number; messages: StoredChatMessage[] }> {
+  async pollMessages(ownerHash: string, after: number, waitSeconds = 0): Promise<{ expiresAt: number; messages: StoredChatMessage[] }> {
+    this.active(ownerHash, "owner");
+    this.ctx.storage.sql.exec("INSERT OR REPLACE INTO owner_presence VALUES (1, ?)", Date.now());
+    const deadline = Date.now() + waitSeconds * 1000;
+    do {
+      this.ctx.storage.sql.exec("UPDATE owner_presence SET seen_at = ? WHERE id = 1", Date.now());
+      const row = this.active(ownerHash, "owner");
+      const messages = this.chatMessages("agent", after);
+      if (messages.length > 0 || waitSeconds === 0 || Date.now() >= deadline) return { expiresAt: row.expires_at, messages };
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    } while (Date.now() < deadline);
     const row = this.active(ownerHash, "owner");
-    const messages = this.chatMessages("agent", after);
-    return { expiresAt: row.expires_at, messages };
+    return { expiresAt: row.expires_at, messages: this.chatMessages("agent", after) };
   }
 
   async acknowledgeMessages(tokenHash: string, role: "owner" | "agent", through: number): Promise<void> {
@@ -212,6 +246,8 @@ export class RelaySession extends DurableObject<Env> {
   private deletePayloads(state: "expired" | "revoked"): void {
     this.ctx.storage.sql.exec("DELETE FROM proposals");
     this.ctx.storage.sql.exec("DELETE FROM messages");
+    this.ctx.storage.sql.exec("DELETE FROM event_receipts");
+    this.ctx.storage.sql.exec("DELETE FROM owner_presence");
     this.ctx.storage.sql.exec("DELETE FROM session");
     this.ctx.storage.sql.exec("INSERT OR REPLACE INTO session_state VALUES (1, ?)", state);
   }
@@ -315,7 +351,7 @@ async function createChat(request: Request, env: Env): Promise<Response> {
   }, true);
   const base = publicBase(request, env);
   const agentUrl = `${base}/v2/chats/${sessionId}?token=${encodeURIComponent(agentToken)}`;
-  const prompt = `You are helping the user with CableSnap. Read this private endpoint:\n\n${agentUrl}\n\nCite real logged data, post a useful text reply and one validated template proposal, and reply through CableSnap rather than only in this agent chat. Keep the private URL secret.\n\nGET compact JSON (snapshot, schema, instructions, and user messages):\n\ncurl -A "CableSnapAgent/1.0" --max-time 30 '${agentUrl}&after=0&wait=0'\n\nPOST a text reply: {"kind":"text","text":"Your reply"}. To post a template proposal, POST {"kind":"proposal","text":"Short explanation","proposal":{"schemaVersion":"1","kind":"template-proposal","template":{"name":"Template name","notes":"Why","exercises":[{"exerciseId":"id-from-exerciseLibrary","targetSets":3,"targetReps":"8-10","restSeconds":90}]}}}. Use the same URL, Content-Type: application/json, and descriptive User-Agent. Only IDs in exerciseLibrary are valid.\n\nPoll for CableSnap user replies and approval events with bounded GETs: ?after=<last-seq>&wait=25. Acknowledge processed user/event messages by POSTing {"kind":"ack","through":<last-seq>}; then advance after. Optional SSE: ?stream=1&after=<last-seq>. Complete one read/reply/proposal pass and then stop this invocation; do not keep polling indefinitely. A later run will poll for new updates. Stop permanently at expiry or when the conversation ends.\n\nIf HTTP 403, DNS, or proxy errors block access, ask the user to enable the named toggles "Code execution and file creation" and "Allow network egress" in their agent app. Do not claim a menu path and do not try workarounds.`;
+  const prompt = createChatPrompt(agentUrl);
   return response({ sessionId, expiresAt, ownerToken, agentUrl, prompt }, 201);
 }
 
@@ -346,33 +382,33 @@ async function handleChat(request: Request, env: Env, url: URL, sessionId: strin
       const encoder = new TextEncoder();
       const stream = new ReadableStream<Uint8Array>({
         async start(controller) {
-          let cursor = after;
-          const deadline = Date.now() + 60_000;
-          while (Date.now() < deadline) {
-            const current = await stub.chatEnvelope(tokenHash, cursor) as { snapshot: AgentSnapshot; messages: StoredChatMessage[]; expiresAt: number };
-            for (const message of current.messages) {
-              controller.enqueue(encoder.encode(`data: ${JSON.stringify(message)}\n\n`));
-              cursor = Math.max(cursor, message.seq);
-            }
-            if (current.messages.length === 0) controller.enqueue(encoder.encode(`: connected after=${cursor}\n\n`));
-            await new Promise((resolve) => setTimeout(resolve, 5000));
+          let stopped = false;
+          const send = async () => {
+            const current = await stub.chatEnvelope(tokenHash, after, 0) as unknown as ChatEnvelope;
+            const payload = `data: ${JSON.stringify({ messages: current.messages, expiresAt: current.expiresAt, appActive: current.appActive, snapshotRefreshed: current.snapshotRefreshed })}\n\n`;
+            controller.enqueue(encoder.encode(payload));
+            return current;
+          };
+          let current = await send();
+          const deadline = Math.min(Date.now() + 25_000, current.expiresAt);
+          while (!stopped && current.appActive && Date.now() < deadline) {
+            await new Promise((resolve) => setTimeout(resolve, 500));
+            current = await stub.chatEnvelope(tokenHash, after, 0) as unknown as ChatEnvelope;
+            if (current.messages.length) await send();
+            stopped = !current.appActive || Date.now() >= current.expiresAt;
           }
           controller.close();
         },
       });
-      return new Response(stream, { headers: { ...CORS, "Content-Type": "text/event-stream; charset=utf-8" } });
+      return new Response(stream, { headers: { ...CORS, "Content-Type": "text/event-stream; charset=utf-8", "X-Accel-Buffering": "no" } });
     }
-    let envelope = await stub.chatEnvelope(tokenHash, after) as { snapshot: AgentSnapshot; messages: StoredChatMessage[]; expiresAt: number };
     const wait = Math.max(0, Math.min(25, Number.parseInt(url.searchParams.get("wait") || "0", 10) || 0));
-    const deadline = Date.now() + wait * 1000;
-    while (wait > 0 && envelope.messages.length === 0 && Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      envelope = await stub.chatEnvelope(tokenHash, after) as typeof envelope;
+    const envelope = await stub.chatEnvelope(tokenHash, after, wait) as unknown as ChatEnvelope;
+    const includeContext = url.searchParams.get("context") === "1" || after === 0;
+    if (!includeContext) {
+      return response({ messages: envelope.messages, expiresAt: envelope.expiresAt, appActive: envelope.appActive, snapshotRefreshed: envelope.snapshotRefreshed, context: "omitted; GET same URL with context=1 after snapshotRefreshed" });
     }
-    const compact = { ...envelope, schema: AGENT_ACCESS_JSON_SCHEMA, skill: AGENT_ACCESS_SKILL };
-    const envelopeSize = new TextEncoder().encode(JSON.stringify(compact)).byteLength;
-    if (envelopeSize > 60 * 1024) return error("compact chat payload exceeds 60 KB", 413);
-    return response(compact);
+    return response(compactChatEnvelope(envelope));
   }
   if (request.method === "POST") return postAgentChat(request, stub, tokenHash);
   return error("not found", 404);
@@ -418,10 +454,11 @@ async function renewChat(request: Request, env: Env, sessionId: string): Promise
 }
 
 async function postOwnerChatMessage(request: Request, stub: DurableObjectStub<RelaySession>): Promise<Response> {
-  const body = await readJson(request, 4096) as { through?: unknown; kind?: unknown; text?: unknown };
+  const body = await readJson(request, 4096) as { through?: unknown; kind?: unknown; text?: unknown; idempotencyKey?: unknown };
   if (body.kind === "text" || body.kind === "event") {
     if (typeof body.text !== "string" || body.text.trim().length === 0 || body.text.length > 4000) return error("expected text of 1–4000 characters", 422);
-    return response(await stub.submitUser(await digest(bearer(request)), { kind: body.kind, text: body.text.trim() }), 201);
+    if (body.idempotencyKey !== undefined && (typeof body.idempotencyKey !== "string" || body.idempotencyKey.length > 128)) return error("idempotencyKey must contain at most 128 characters", 422);
+    return response(await stub.submitUser(await digest(bearer(request)), { kind: body.kind, text: body.text.trim(), ...(body.idempotencyKey ? { idempotencyKey: body.idempotencyKey } : {}) }), 201);
   }
   if (!Number.isInteger(body.through) || (body.through as number) < 0) return error("through must be a non-negative integer or a message", 422);
   await stub.acknowledgeMessages(await digest(bearer(request)), "owner", body.through as number);
@@ -435,7 +472,8 @@ async function handleV2(request: Request, env: Env, url: URL, segments: string[]
   if (segments[3] !== "messages") return await handleChat(request, env, url, segments[2]);
   if (request.method === "GET") {
     const after = Math.max(0, Number.parseInt(url.searchParams.get("after") || "0", 10) || 0);
-    return response(await env.AGENT_RELAY.getByName(segments[2]).pollMessages(await digest(bearer(request)), after));
+    const wait = Math.max(0, Math.min(25, Number.parseInt(url.searchParams.get("wait") || "0", 10) || 0));
+    return response(await env.AGENT_RELAY.getByName(segments[2]).pollMessages(await digest(bearer(request)), after, wait));
   }
   if (request.method === "POST") return postOwnerChatMessage(request, env.AGENT_RELAY.getByName(segments[2]));
   return error("not found", 404);

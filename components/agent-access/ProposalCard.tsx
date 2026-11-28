@@ -14,11 +14,12 @@ type Props = {
   exerciseNames: Record<string, string>;
   onImport: () => void;
   onReject?: () => void;
+  onRetryEvent?: () => void;
   error?: string;
   cardId?: string;
 };
 
-export function ProposalCard({ proposal, submittedAt, imported, outcome = imported ? "approved" : "pending", busy, exerciseNames, onImport, onReject, error, cardId }: Props) {
+export function ProposalCard({ proposal, submittedAt, imported, outcome = imported ? "approved" : "pending", busy, exerciseNames, onImport, onReject, onRetryEvent, error, cardId }: Props) {
   const hasMissingExercise = proposal.template.exercises.some(({ exerciseId }) => !exerciseNames[exerciseId]);
   return (
     <Card variant="outline" testID={`agent-proposal-card${cardId ? `-${cardId}` : ""}`}>
@@ -39,7 +40,7 @@ export function ProposalCard({ proposal, submittedAt, imported, outcome = import
       {hasMissingExercise ? <Text variant="caption" testID="agent-proposal-library-warning">Import blocked: one or more exercises are no longer in your exercise library.</Text> : null}
       {outcome === "approved" ? <Text variant="body" testID="agent-proposal-approved">✓ Approved · Added to Templates</Text> : null}
       {outcome === "rejected" ? <Text variant="body" testID="agent-proposal-rejected">Rejected · No changes made</Text> : null}
-      {error ? <Text variant="caption" testID="agent-proposal-error">{error}</Text> : null}
+      <ProposalError error={error} outcome={outcome} busy={busy} onRetryEvent={onRetryEvent} />
       {outcome === "pending" ? (
         <View style={styles.actions} testID="agent-proposal-approve">
           <Button
@@ -50,6 +51,16 @@ export function ProposalCard({ proposal, submittedAt, imported, outcome = import
         </View>
       ) : null}
     </Card>
+  );
+}
+
+function ProposalError({ error, outcome, busy, onRetryEvent }: Pick<Props, "error" | "outcome" | "busy" | "onRetryEvent">) {
+  if (!error) return null;
+  return (
+    <>
+      <Text variant="caption" testID="agent-proposal-error">{error}</Text>
+      {outcome !== "pending" && onRetryEvent ? <Button label="Retry sending event" variant="outline" onPress={onRetryEvent} disabled={busy} testID="agent-proposal-retry-event" /> : null}
+    </>
   );
 }
 

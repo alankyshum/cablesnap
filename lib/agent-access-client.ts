@@ -90,9 +90,9 @@ export async function acknowledgeAgentChat(session: Pick<AgentChatSession, "sess
   });
 }
 
-export async function pollAgentChat(session: Pick<AgentChatSession, "sessionId" | "ownerToken">, after: number) {
+export async function pollAgentChat(session: Pick<AgentChatSession, "sessionId" | "ownerToken">, after: number, longPoll = false) {
   return request<{ expiresAt: number; messages: AgentChatMessage[] }>(
-    `/v2/chats/${session.sessionId}/messages?after=${Math.max(0, after)}`,
+    `/v2/chats/${session.sessionId}/messages?after=${Math.max(0, after)}${longPoll ? "&wait=25" : ""}`,
     { method: "GET", headers: { Authorization: `Bearer ${session.ownerToken}` } },
   );
 }
@@ -121,7 +121,7 @@ export async function renewAgentChat(session: Pick<AgentChatSession, "sessionId"
 
 export async function sendAgentChatMessage(
   session: Pick<AgentChatSession, "sessionId" | "ownerToken">,
-  body: { kind: "text" | "event"; text: string },
+  body: { kind: "text" | "event"; text: string; idempotencyKey?: string },
 ): Promise<AgentChatMessage> {
   return request<AgentChatMessage>(`/v2/chats/${session.sessionId}/messages`, {
     method: "POST", headers: { Authorization: `Bearer ${session.ownerToken}` }, body: JSON.stringify(body),

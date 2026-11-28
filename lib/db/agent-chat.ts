@@ -1,13 +1,14 @@
 import { asc, desc, eq } from "drizzle-orm";
 import type { AgentChatMessage, AgentChatSession } from "@/lib/agent-access-client";
 import { saveAgentChatCredential } from "@/lib/agent-chat-credentials";
+import { uuid } from "@/lib/uuid";
 import { getDrizzle } from "./helpers";
 import { agentChats, agentMessages, type AgentChatRow, type AgentMessageRow } from "./schema";
 
 export async function createLocalAgentChat(session: AgentChatSession): Promise<AgentChatRow> {
   const db = await getDrizzle();
   const row = {
-    id: crypto.randomUUID(), relay_session_id: session.sessionId, owner_token: "",
+    id: uuid(), relay_session_id: session.sessionId, owner_token: "",
     agent_url: session.agentUrl, prompt: session.prompt, expires_at: session.expiresAt,
     last_seq: 0, created_at: Date.now(),
   };
@@ -43,7 +44,7 @@ export async function storeAgentMessages(chat: AgentChatRow, messages: AgentChat
   const db = await getDrizzle();
   for (const message of messages) {
     await db.insert(agentMessages).values({
-      id: crypto.randomUUID(), chat_id: chat.id, relay_message_id: message.id,
+      id: uuid(), chat_id: chat.id, relay_message_id: message.id,
       role: message.role, kind: message.kind, content: message.text,
       proposal_json: message.proposal ? JSON.stringify(message.proposal) : null,
       outcome: message.proposal ? "pending" : "none", seq: message.seq, created_at: Date.parse(message.createdAt),

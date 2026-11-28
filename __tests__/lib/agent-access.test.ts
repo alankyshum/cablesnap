@@ -8,6 +8,7 @@ import {
   AGENT_ACCESS_JSON_SCHEMA,
   AGENT_ACCESS_SCHEMA_VERSION,
   AGENT_ACCESS_SKILL,
+  AGENT_CHAT_SKILL,
   MAX_PROPOSAL_BYTES,
   validateAgentSnapshot,
   validateAgentTemplateProposal,
@@ -34,10 +35,12 @@ const valid = {
 describe("BLD-5100 Agent access contract", () => {
   it("BLD-5100 AC1 publishes the shared schema version and skill", () => {
     expect(validateAgentTemplateProposal(valid).success).toBe(true);
-    expect(AGENT_ACCESS_SKILL).toContain("single token-signed chat URL");
-    expect(AGENT_ACCESS_SKILL).toContain("User-Agent: CableSnapAgent/1.0");
-    expect(AGENT_ACCESS_SKILL).toContain("Do not attempt workarounds");
-    expect(AGENT_ACCESS_SKILL).toContain("POST text or one validated template");
+    expect(AGENT_ACCESS_SKILL).toContain("HTTP-capable agents: POST exactly one validated template-proposal");
+    expect(AGENT_ACCESS_SKILL).toContain("error code: 1010");
+    expect(AGENT_ACCESS_SKILL).toContain("exactly one fenced");
+    expect(AGENT_CHAT_SKILL).toContain("Keep issuing bounded GET polls");
+    expect(AGENT_CHAT_SKILL).toContain("SSE is optional");
+    expect(AGENT_CHAT_SKILL).toContain("weightUnit");
   });
 
   it("BLD-5100 AC9 rejects schema-invalid and oversized proposals", () => {

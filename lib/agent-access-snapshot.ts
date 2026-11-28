@@ -6,8 +6,11 @@ import {
   type AgentAccessScope,
   type AgentSnapshot,
 } from "@/shared/agent-access";
+import { compactAgentChatSnapshot } from "@/shared/agent-chat-compact";
+import { utf8Bytes } from "@/lib/utf8";
 import { getDrizzle } from "./db/helpers";
 import {
+  bodySettings,
   exercises,
   templateExercises,
   workoutSessions,
@@ -37,22 +40,7 @@ async function buildSessions(from: number) {
     current.push(set);
     setBySession.set(set.session_id, current);
   }
-  return sessions.map((session) => ({
-    id: session.id,
-    name: session.name,
-    startedAt: session.started_at,
-    durationSeconds: session.duration_seconds,
-    notes: session.notes?.slice(0, 300) || "",
-    sets: (setBySession.get(session.id) ?? []).map((set) => ({
-      exerciseId: set.exercise_id,
-      setNumber: set.set_number,
-      weight: set.weight,
-      reps: set.reps,
-      completed: set.completed,
-      rpe: set.rpe,
-      durationSeconds: set.duration_seconds,
-    })),
-  }));
+  return sessions.map((session) => ({ ...session, sets: setBySession.get(session.id) ?? [] }));
 }
 
 async function buildTemplates() {
@@ -61,14 +49,8 @@ async function buildTemplates() {
   if (templates.length === 0) return [];
   const templateSets = await db.select().from(templateExercises).orderBy(asc(templateExercises.position)).all();
   return templates.map((template) => ({
-    id: template.id,
-    name: template.name,
-    exercises: templateSets.filter((exercise) => exercise.template_id === template.id).map((exercise) => ({
-      exerciseId: exercise.exercise_id,
-      targetSets: exercise.target_sets,
-      targetReps: exercise.target_reps,
-      restSeconds: exercise.rest_seconds,
-    })),
+    ...template,
+    exercises: templateSets.filter((exercise) => exercise.template_id === template.id),
   }));
 }
 
@@ -78,7 +60,11 @@ async function buildExerciseLibrary() {
     id: exercises.id,
     name: exercises.name,
     category: exercises.category,
+    primaryMuscles: exercises.primary_muscles,
+    secondaryMuscles: exercises.secondary_muscles,
     equipment: exercises.equipment,
+    instructions: exercises.instructions,
+    difficulty: exercises.difficulty,
   }).from(exercises).where(isNull(exercises.deleted_at)).orderBy(asc(exercises.name)).all();
 }
 
@@ -98,12 +84,12 @@ async function buildPersonalRecords(from: number) {
 
 export async function buildAgentSnapshot(options: AgentSnapshotOptions): Promise<AgentSnapshot> {
   const range = snapshotRange(options.days);
-  const [sessions, templates, personalRecords] = await Promise.all([
+  const [sessions, templates, exerciseLibrary, personalRecords] = await Promise.all([
     options.scope.sessions ? buildSessions(range.from.getTime()) : Promise.resolve([]),
     options.scope.templates ? buildTemplates() : Promise.resolve([]),
+    options.scope.exerciseLibrary ? buildExerciseLibrary() : Promise.resolve([]),
     options.scope.personalRecords ? buildPersonalRecords(range.from.getTime()) : Promise.resolve([]),
   ]);
-  const exerciseLibrary = options.scope.exerciseLibrary ? await buildExerciseLibrary() : [];
   const snapshot: AgentSnapshot = {
     schemaVersion: AGENT_ACCESS_SCHEMA_VERSION,
     generatedAt: range.to.toISOString(),
@@ -116,8 +102,17 @@ export async function buildAgentSnapshot(options: AgentSnapshotOptions): Promise
   };
   const validated = validateAgentSnapshot(snapshot);
   if (!validated.success) throw new Error(validated.error);
-  if (new TextEncoder().encode(JSON.stringify(validated.data)).byteLength > MAX_SNAPSHOT_BYTES) {
+  if (utf8Bytes(JSON.stringify(validated.data)) > MAX_SNAPSHOT_BYTES) {
     throw new Error("Workout snapshot is too large; choose a shorter date range.");
   }
   return validated.data;
+}
+
+export async function buildAgentChatSnapshot(options: AgentSnapshotOptions): Promise<AgentSnapshot> {
+  const snapshot = await buildAgentSnapshot(options);
+  const db = await getDrizzle();
+  const settings = await db.select({ weightUnit: bodySettings.weight_unit })
+    .from(bodySettings).limit(1).all();
+  const defaultUnit = settings[0]?.weightUnit || "kg";
+  return compactAgentChatSnapshot(snapshot, defaultUnit);
 }

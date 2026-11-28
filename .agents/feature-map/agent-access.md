@@ -13,7 +13,9 @@ Create a short-lived capability-scoped workout snapshot for an AI agent the user
 - Open the **Agent** tab in the floating navigation bar.
 - Copy a chat-scoped prompt into Claude, ChatGPT, Codex, or another HTTP-capable agent.
 - The agent posts a reply through the private relay and the app persists the reply locally while the chat is active.
-- Chats expire after 24 hours and can be renewed by their owner without changing the agent URL. User replies, approval/rejection events, text, proposals, and multiple local chat histories are supported.
+- Chats expire after 24 hours. Reopening/refocusing renews the same URL and refreshes the snapshot; owner app polling publishes recent activity so an agent keeps looping only while the chat is open. User replies, approval/rejection events, text, proposals, and multiple local chat histories are supported.
+- Large histories are encoded compactly with complete set weight/reps/type/unit/date; if necessary the relay trims oldest sessions and says so instead of rejecting the payload.
+- Approved proposals are saved locally before their relay event; a failed event can be retried without importing the template twice.
 
 ## Code entry points
 - `shared/agent-access.ts` — versioned schema, validator, and generated skill text.

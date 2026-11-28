@@ -46,7 +46,7 @@ function ChatPicker({ agent }: { agent: ReturnType<typeof useAgentChat> }) {
 function MessageBubble({ message, agent, colors }: { message: AgentMessageRow; agent: ReturnType<typeof useAgentChat>; colors: ReturnType<typeof useThemeColors> }) {
   if (message.kind === "proposal" && message.proposal_json) {
     const proposal = JSON.parse(message.proposal_json) as AgentTemplateProposal;
-    return <ProposalCard cardId={message.id} proposal={proposal} submittedAt={new Date(message.created_at).toISOString()} outcome={message.outcome as "pending" | "approved" | "rejected"} busy={agent.busy} exerciseNames={agent.exerciseNames} error={agent.proposalErrors[message.id]} onImport={() => void agent.respondToProposal(message, "approved")} onReject={() => void agent.respondToProposal(message, "rejected")} />;
+    return <ProposalCard cardId={message.id} proposal={proposal} submittedAt={new Date(message.created_at).toISOString()} outcome={message.outcome as "pending" | "approved" | "rejected"} busy={agent.busy} exerciseNames={agent.exerciseNames} error={agent.proposalErrors[message.id]} onImport={() => void agent.respondToProposal(message, "approved")} onReject={() => void agent.respondToProposal(message, "rejected")} onRetryEvent={() => void agent.respondToProposal(message, message.outcome as "approved" | "rejected")} />;
   }
   if (message.kind === "event") return <Text variant="caption" style={styles.event}>{message.content}</Text>;
   const user = message.role === "user";

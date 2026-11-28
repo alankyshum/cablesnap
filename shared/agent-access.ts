@@ -156,4 +156,20 @@ export const AGENT_ACCESS_JSON_SCHEMA = {
   },
 } as const;
 
-export const AGENT_ACCESS_SKILL = `# CableSnap Agent access (schema ${AGENT_ACCESS_SCHEMA_VERSION})\n\nThe shared workout history is private and temporary. Analyze it without changing user data and use only exercise IDs present in it.\n\nSend requests with a descriptive User-Agent header, for example: User-Agent: CableSnapAgent/1.0.\n\n- POST text or one validated template proposal to the single token-signed chat URL. Reply through CableSnap, not only in the agent chat. Do not request separate schema or skill URLs.\n- Poll replies with a bounded GET request such as curl -A "CableSnapAgent/1.0" --max-time 30 "<chat-url>?after=<seq>&wait=25".\n- Optional streaming: curl -N --max-time 60 -A "CableSnapAgent/1.0" "<chat-url>?stream=1&after=<seq>" and reconnect from the last sequence.\n- If HTTP 403 (including x-deny-reason: host_not_allowed), DNS, or proxy errors occur, ask the user to enable “Code execution and file creation” and “Allow network egress”. Do not assert an exact menu path. Do not attempt workarounds.\n- Never expose the token URL, request owner endpoints, or retain the snapshot beyond this chat.\n`;
+export const AGENT_ACCESS_SKILL = `# CableSnap Agent access (schema ${AGENT_ACCESS_SCHEMA_VERSION})\n\nThe shared snapshot is private and temporary. Analyze it without changing user data, and use only IDs from exerciseLibrary. Validate proposal JSON at /v1/schema.json (schemaVersion "${AGENT_ACCESS_SCHEMA_VERSION}").\n\n- HTTP-capable agents: POST exactly one validated template-proposal to the proposal URL with Authorization: Bearer <agent token>. Do not also output JSON.\n- If Cloudflare returns HTTP 403 with "error code: 1010", retry with a normal User-Agent such as CableSnapAgent/1.0; never interpret that edge check as a schema result.\n- If HTTP remains unavailable, act as browse-only and output exactly one fenced \`\`\`json block containing a valid proposal, with no error object or second block.\n- Never expose tokens, request owner endpoints, or retain the snapshot beyond this session.\n- Equipment photos stay with the agent: ask the user to provide them directly in chat.\n`;
+
+export const AGENT_CHAT_SKILL = `# CableSnap Agent chat (schema ${AGENT_ACCESS_SCHEMA_VERSION})
+
+The private snapshot is compact. Keep it in this chat only and never expose or request another capability URL.
+
+Snapshot encoding:
+- exerciseLibrary items are [id, name].
+- sessions are [startedAtUnixMs, name, durationSeconds, notes, sets].
+- sets are [exerciseLibrary index, setNumber, weight, reps, setType, weightUnit, completed, startedAtUnixMs]. Preserve warmup/working type and weight unit when analyzing.
+- templates are [name, [exerciseLibrary index, targetSets, targetReps, restSeconds][]].
+- personalRecords are [exerciseLibrary index, maxWeight].
+- If historyTrimmed is present, oldest sessions were omitted to stay below 60 KB; state that limitation explicitly.
+
+Answer the user's actual request. Post a template proposal only when a plan is useful, and use only exercise IDs in the supplied library. Every write, read, and acknowledgement uses the single chat URL and a descriptive User-Agent. Bounded GETs are the normal path. SSE is optional: use it only with a client that prints each streamed chunk; otherwise a buffered client may appear to time out.
+
+Keep issuing bounded GET polls while appActive is true and Date.now() is below expiresAt. Follow the prompt's numbered curl commands. When appActive becomes false or the chat expires, stop and tell the user to reopen the CableSnap Agent chat and ask you to resume with the same prompt.`;
