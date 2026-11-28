@@ -62,7 +62,10 @@ for (const width of [360, 700]) {
     await page.screenshot({ path: `${EVIDENCE}/${width}-rejected.png` });
     step = 6;
     await page.waitForTimeout(2500);
-    if (await page.getByTestId("agent-status-error").count()) await page.screenshot({ path: `${EVIDENCE}/${width}-error.png` });
+    if (await page.getByTestId("agent-status-error").count()) {
+      await expect(page.getByTestId("agent-composer")).toBeVisible();
+      await page.screenshot({ path: `${EVIDENCE}/${width}-error.png` });
+    }
     step = 8;
     await page.getByTestId("agent-header-chat-picker").evaluate((element) => (element as HTMLElement).click());
     await page.getByTestId("agent-new-chat").evaluate((element) => (element as HTMLElement).click());

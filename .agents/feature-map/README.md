@@ -7,7 +7,7 @@ For vague or feature-level work, search aliases below, open the matching feature
 
 | ID | Title | User vocabulary / aliases | Routes |
 | --- | --- | --- | --- |
-| [agent-access](./agent-access.md) | Agent access | Agent access, AI agent, ChatGPT, Claude, Codex, workout snapshot, proposal, paste proposal | `/agent`, `/settings/agent-access` |
+| [agent-access](./agent-access.md) | Agent access | Agent access, Agent tab, agent chat, AI agent, AI coach, ChatGPT, Claude, Codex, copy prompt, workout snapshot, proposal, approve template, chat history | `/agent`, `/settings/agent-access` |
 | [body](./body.md) | Body Metrics, Goals, and Progress Photos | body weight, measurements, body fat, progress pictures, before and after, weight goal, body profile | `/body/compare`, `/body/goals`, `/body/measurements`, `/body/photos` |
 | [exercises](./exercises.md) | Exercise Library and Exercise Progress | exercise list, movement library, custom exercise, exercise details, exercise chart, strength goal, substitute exercise | `/exercise/[id]`, `/exercise/create`, `/exercise/edit/[id]`, `/exercises` |
 | [integrations](./integrations.md) | Strava Integration and Sharing | Strava, connect Strava, sync workout, share workout, activity upload, Strava callback | `/strava-callback` |

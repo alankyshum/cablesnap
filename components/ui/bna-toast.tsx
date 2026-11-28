@@ -1,5 +1,5 @@
 /* eslint-disable */
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Toast } from './toast-item';
@@ -31,13 +31,13 @@ export function ToastProvider({ children, maxToasts = 3 }: { children: React.Rea
     addToast({ title, description: opts?.description, variant: v, action: opts?.action, duration: opts?.duration });
   }, [addToast]);
 
-  const ctx: ToastContextType = {
-    toast: addToast, dismiss: dismissToast, dismissAll,
-    success: (t, o) => variant('success', t, o),
-    error: (t, o) => variant('error', t, o),
-    warning: (t, o) => variant('warning', t, o),
-    info: (t, o) => variant('info', t, o),
-  };
+  const success = useCallback((t: string, o?: string | ToastOptions) => variant('success', t, o), [variant]);
+  const error = useCallback((t: string, o?: string | ToastOptions) => variant('error', t, o), [variant]);
+  const warning = useCallback((t: string, o?: string | ToastOptions) => variant('warning', t, o), [variant]);
+  const info = useCallback((t: string, o?: string | ToastOptions) => variant('info', t, o), [variant]);
+  const ctx = useMemo<ToastContextType>(() => ({
+    toast: addToast, dismiss: dismissToast, dismissAll, success, error, warning, info,
+  }), [addToast, dismissAll, dismissToast, error, info, success, warning]);
 
   return (
     <ToastContext.Provider value={ctx}>

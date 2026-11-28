@@ -83,7 +83,7 @@ export default function AgentScreen() {
       <View style={[styles.body, { paddingHorizontal: layout.horizontalPadding, paddingBottom: tabBarHeight + spacing.lg }]}>
         {agent.chat ? <>
           <FlashList testID="agent-chat-list" data={agent.messages} keyExtractor={(item) => item.id} renderItem={({ item }) => <MessageBubble message={item} agent={agent} colors={colors} />} contentContainerStyle={styles.messages} ListEmptyComponent={<Text variant="caption">Your agent will reply after you send the copied prompt.</Text>} />
-          {!expired ? <><Button label="Copy prompt again" onPress={agent.copyPrompt} variant="outline" testID="agent-copy-prompt-again" />{agent.status === "connected" ? <Composer agent={agent} /> : null}</> : null}
+          {!expired ? <><Button label="Copy prompt again" onPress={agent.copyPrompt} variant="outline" testID="agent-copy-prompt-again" />{agent.messages.some((message) => message.role === "agent" || message.kind === "proposal") ? <Composer agent={agent} /> : null}</> : null}
         </> : <View testID="agent-empty-state" style={styles.empty}>
           <View style={[styles.robotCircle, { backgroundColor: colors.primaryContainer }]}><MaterialCommunityIcons name="robot-outline" size={32} /></View>
           <Text variant="title">Chat with your agent</Text>

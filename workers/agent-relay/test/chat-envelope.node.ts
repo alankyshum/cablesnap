@@ -36,7 +36,7 @@ function realisticSnapshot(sessionCount = 32): AgentSnapshot {
 }
 
 function envelope(snapshot: AgentSnapshot) {
-  return compactChatEnvelope({ snapshot, messages: [], expiresAt: Date.now() + 86_400_000, appActive: true, snapshotRefreshed: false });
+  return compactChatEnvelope({ snapshot, messages: [], expiresAt: Date.now() + 86_400_000, appActive: true, keepPolling: true, pollUntil: Date.now() + 600_000, snapshotVersion: 0, nextAfter: 0 });
 }
 
 const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).byteLength;

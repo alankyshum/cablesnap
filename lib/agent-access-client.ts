@@ -90,11 +90,18 @@ export async function acknowledgeAgentChat(session: Pick<AgentChatSession, "sess
   });
 }
 
-export async function pollAgentChat(session: Pick<AgentChatSession, "sessionId" | "ownerToken">, after: number, longPoll = false) {
+export async function pollAgentChat(session: Pick<AgentChatSession, "sessionId" | "ownerToken">, after: number, longPoll = false, signal?: AbortSignal) {
   return request<{ expiresAt: number; messages: AgentChatMessage[] }>(
     `/v2/chats/${session.sessionId}/messages?after=${Math.max(0, after)}${longPoll ? "&wait=25" : ""}`,
-    { method: "GET", headers: { Authorization: `Bearer ${session.ownerToken}` } },
+    { method: "GET", headers: { Authorization: `Bearer ${session.ownerToken}` }, signal },
   );
+}
+
+export async function leaveAgentChat(session: Pick<AgentChatSession, "sessionId" | "ownerToken">): Promise<void> {
+  const response = await fetch(`${agentRelayBase()}/v2/chats/${session.sessionId}/presence`, {
+    method: "DELETE", headers: { Authorization: `Bearer ${session.ownerToken}` },
+  });
+  if (!response.ok && response.status !== 410) throw new Error(`Could not leave Agent chat (${response.status})`);
 }
 
 export async function pollAgentSession(session: Pick<AgentSession, "sessionId" | "ownerToken">) {

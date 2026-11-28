@@ -7,6 +7,7 @@ workers_dev = true
 [vars]
 SESSION_TTL_SECONDS = "1800"
 CHAT_TTL_SECONDS = "86400"
+AGENT_POLL_WINDOW_MS = "600000"
 CREATE_RATE_LIMIT_PER_MINUTE = "10"
 WORKER_BASE_URL = "https://cablesnap-agent-relay.alankyshum.workers.dev"
 
