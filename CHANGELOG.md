@@ -22,6 +22,11 @@ marker) at release time.
 
 ## Unreleased
 
+_No user-facing changes yet._
+
+## v0.26.126 — 2026-11-29
+<!-- versionCode: 187011 -->
+
 - Added an **Agent** chat tab that connects your trusted AI agent through a temporary, private workout relay and keeps received replies on-device.
 - Completed two-way **Agent** chat: approve or reject proposed templates, send replies, switch isolated chat histories, and renew expiring chats while keeping history on-device.
 - Hardened **Agent** chat for large workout histories and Android: copy prompt is reliable on Hermes and long chats stay below the relay cap.
