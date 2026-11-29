@@ -24,6 +24,10 @@ export type AgentChatStatus = "waiting" | "connected" | "idle" | "expired" | "er
 
 type FailureAction = "poll" | "renew" | null;
 
+function isExpiredRelayError(caught: unknown): boolean {
+  return typeof caught === "object" && caught !== null && "status" in caught && caught.status === 410;
+}
+
 export function useAgentChat() {
   const focused = useIsFocused();
   const queryClient = useQueryClient();
@@ -44,7 +48,7 @@ export function useAgentChat() {
   const pollFailures = useRef(0);
   const proposalActions = useRef(new Set<string>());
   const nextPollAt = useRef(0);
-  const lastRenewed = useRef<Record<string, number>>({});
+  const chatActive = useRef(false);
   const failureAction = useRef<FailureAction>(null);
   const outageNotified = useRef(false);
   useEffect(() => { activeChat.current = chat; }, [chat]);
@@ -102,6 +106,18 @@ export function useAgentChat() {
     setError(false);
   }, []);
 
+  const markExpired = useCallback(async (target: AgentChatRow) => {
+    const expiresAt = Date.now();
+    await updateLocalAgentChat(target.id, { expires_at: expiresAt });
+    if (selectedId.current === target.id) {
+      setChat({ ...target, expires_at: expiresAt });
+      setNow(expiresAt);
+    }
+    failureAction.current = null;
+    outageNotified.current = false;
+    setError(false);
+  }, []);
+
   const applyPollResult = useCallback(async (target: AgentChatRow, result: Awaited<ReturnType<typeof pollAgentChat>>, controller: AbortController) => {
     const stale = () => controller.signal.aborted || selectedId.current !== target.id;
     if (stale()) return false;
@@ -132,13 +148,17 @@ export function useAgentChat() {
       await applyPollResult(target, result, controller);
     } catch (caught) {
       if (controller.signal.aborted) return;
+      if (isExpiredRelayError(caught)) {
+        await markExpired(target);
+        return;
+      }
       pollFailures.current += 1;
       nextPollAt.current = Date.now() + Math.min(30_000, 1000 * 2 ** (pollFailures.current - 1));
       if (pollFailures.current >= 2) reportFailure("poll", caught);
     } finally {
       if (pollController.current === controller) pollController.current = null;
     }
-  }, [applyPollResult, chat, reportFailure, session]);
+  }, [applyPollResult, chat, markExpired, reportFailure, session]);
 
   useEffect(() => {
     if (!focused || !appActive || !chat || chat.expires_at <= Date.now()) return;
@@ -167,7 +187,6 @@ export function useAgentChat() {
       const created = await createAgentChat(snapshot);
       const active = await createLocalAgentChat(created);
       await saveAgentChatCredential(active.id, created.ownerToken);
-      lastRenewed.current[active.id] = Date.now();
       selectedId.current = active.id;
       setAgentReadAt(null);
       setChat(active);
@@ -184,7 +203,6 @@ export function useAgentChat() {
     selectedId.current = selected.id;
     setAgentReadAt(null);
     setBusy(true);
-    lastRenewed.current[selected.id] = Date.now();
     try {
       const snapshot = await buildAgentChatSnapshot({ days: 90, scope: DEFAULT_SCOPE });
       const renewed = await renewAgentChat(await session(selected), snapshot);
@@ -195,10 +213,11 @@ export function useAgentChat() {
       await refreshHistory(updated);
     } catch (caught) {
       setChat(selected);
-      reportFailure("renew", caught);
       await refreshHistory(selected);
+      if (isExpiredRelayError(caught)) await markExpired(selected);
+      else reportFailure("renew", caught);
     } finally { setBusy(false); }
-  }, [chat, leave, refreshHistory, reportFailure, reportRecovery, session, stopPolling]);
+  }, [chat, leave, markExpired, refreshHistory, reportFailure, reportRecovery, session, stopPolling]);
 
   const copyPrompt = useCallback(async () => {
     if (!chat) return start();
@@ -209,7 +228,6 @@ export function useAgentChat() {
   const renew = useCallback(async () => {
     if (!chat) return;
     const target = chat;
-    lastRenewed.current[target.id] = Date.now();
     setBusy(true);
     try {
       const snapshot = await buildAgentChatSnapshot({ days: 90, scope: DEFAULT_SCOPE });
@@ -220,13 +238,17 @@ export function useAgentChat() {
       setChat(updated);
       await refreshHistory(updated);
       reportRecovery();
-    } catch (caught) { reportFailure("renew", caught); }
-    finally { setBusy(false); }
-  }, [chat, refreshHistory, reportFailure, reportRecovery, session]);
+    } catch (caught) {
+      if (isExpiredRelayError(caught)) await markExpired(target);
+      else reportFailure("renew", caught);
+    } finally { setBusy(false); }
+  }, [chat, markExpired, refreshHistory, reportFailure, reportRecovery, session]);
 
   useEffect(() => {
-    if (!focused || !appActive || !chat) return;
-    if (Date.now() - (lastRenewed.current[chat.id] || 0) < 30_000) return;
+    const active = focused && appActive;
+    if (!active) { chatActive.current = false; return; }
+    if (!chat || chatActive.current) return;
+    chatActive.current = true;
     void renew();
   }, [appActive, chat, focused, renew]);
 
@@ -246,9 +268,11 @@ export function useAgentChat() {
       await refreshHistory(chat);
       reportRecovery();
       return true;
-    } catch { reportFailure("poll", new Error("Message not sent. Tap Retry.")); return false; }
-    finally { setBusy(false); }
-  }, [chat, refreshHistory, reportFailure, reportRecovery, session]);
+    } catch (caught) {
+      if (isExpiredRelayError(caught)) { await markExpired(chat); return false; }
+      reportFailure("poll", new Error("Message not sent. Tap Retry.")); return false;
+    } finally { setBusy(false); }
+  }, [chat, markExpired, refreshHistory, reportFailure, reportRecovery, session]);
 
   const respondToProposal = useCallback(async (message: AgentMessageRow, outcome: "approved" | "rejected") => {
     if (!chat || message.kind !== "proposal" || !message.proposal_json || proposalActions.current.has(message.id)) return;
@@ -267,14 +291,17 @@ export function useAgentChat() {
       reportRecovery();
       toastSuccess(outcome === "approved" ? `Approved · ${proposal.template.name} added to Templates` : "Proposal rejected");
     } catch (caught) {
-      const failure = caught instanceof Error ? caught.message : "Couldn't import this template. Try again.";
-      setProposalErrors((current) => ({ ...current, [message.id]: failure }));
-      toastError(failure);
+      if (isExpiredRelayError(caught)) await markExpired(chat);
+      else {
+        const failure = caught instanceof Error ? caught.message : "Couldn't import this template. Try again.";
+        setProposalErrors((current) => ({ ...current, [message.id]: failure }));
+        toastError(failure);
+      }
     } finally {
       proposalActions.current.delete(message.id);
       setBusy(false);
     }
-  }, [chat, queryClient, refreshHistory, reportRecovery, session, toastError, toastSuccess]);
+  }, [chat, markExpired, queryClient, refreshHistory, reportRecovery, session, toastError, toastSuccess]);
 
   const status: AgentChatStatus = useMemo(() => {
     if (error) return "error";

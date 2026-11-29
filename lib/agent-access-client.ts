@@ -36,6 +36,13 @@ export type AgentChatMessage = {
 
 export const AGENT_RELAY_ORIGIN = "https://cablesnap-agent-relay.alankyshum.workers.dev";
 
+export class AgentRelayError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = "AgentRelayError";
+  }
+}
+
 export function resolveAgentRelayOrigin(candidate?: string, allowLocal = __DEV__): string {
   if (candidate === undefined) return AGENT_RELAY_ORIGIN;
   try {
@@ -63,7 +70,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { error?: string } | null;
-    throw new Error(body?.error || `Agent access request failed (${response.status})`);
+    throw new AgentRelayError(body?.error || `Agent access request failed (${response.status})`, response.status);
   }
   return response.json() as Promise<T>;
 }

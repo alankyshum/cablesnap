@@ -15,6 +15,7 @@ const mockBumpQueryVersion = jest.fn();
 const mockLeave = jest.fn<Promise<void>, [unknown]>(async () => undefined);
 const mockCreate = jest.fn<Promise<unknown>, [unknown]>();
 const mockCreateLocal = jest.fn<Promise<AgentChatRow>, [unknown]>();
+const mockUpdateLocal = jest.fn<Promise<void>, [string, unknown]>(async () => undefined);
 let mockFocused = true;
 let mockAppState: AppStateStatus = "active";
 const mockAppStateListeners = new Set<(state: AppStateStatus) => void>();
@@ -41,7 +42,7 @@ jest.mock("@/lib/db/agent-chat", () => ({
   createLocalAgentChat: (created: unknown) => mockCreateLocal(created), latestLocalAgentChat: jest.fn(async () => mockChat),
   localAgentChats: jest.fn(async () => [mockChat]), localAgentMessages: jest.fn(async () => mockMessages),
   setAgentMessageOutcome: (...args: [string, "approved" | "rejected"]) => mockSetOutcome(...args),
-  storeAgentMessages: jest.fn(async () => undefined), updateLocalAgentChat: jest.fn(async () => undefined),
+  storeAgentMessages: jest.fn(async () => undefined), updateLocalAgentChat: (chatId: string, values: unknown) => mockUpdateLocal(chatId, values),
 }));
 jest.mock("@/lib/db/agent-access", () => ({
   getAgentExerciseNames: jest.fn(async () => ({ "exercise-1": "Bench Press" })),
@@ -211,5 +212,30 @@ test("BLD live-loop AC8 leaving the focused chat aborts polling and clears relay
   await waitFor(() => expect(mockLeave).toHaveBeenCalledWith(expect.objectContaining({ sessionId: mockChat.relay_session_id })));
   expect((mockPoll.mock.calls[0][3] as AbortSignal).aborted).toBe(true);
   expect(result.current.chat?.id).toBe(mockChat.id);
+  unmount();
+});
+
+test("BLD agent-chat 410 expires locally and foreground renew restores the same chat", async () => {
+  const originalAgentUrl = mockChat.agent_url;
+  const expired = Object.assign(new Error("session expired"), { status: 410 });
+  mockPoll.mockRejectedValueOnce(expired);
+  const { result, rerender, unmount } = renderHook(() => useAgentChat());
+  await waitFor(() => expect(mockRenew).toHaveBeenCalledTimes(1));
+  mockRenew.mockClear();
+  await waitFor(() => expect(result.current.status).toBe("expired"));
+  expect(mockUpdateLocal).toHaveBeenCalledWith(mockChat.id, { expires_at: expect.any(Number) });
+  expect(mockToastError).not.toHaveBeenCalled();
+  expect(result.current.chat?.agent_url).toBe(originalAgentUrl);
+
+  mockAppState = "background";
+  act(() => { for (const listener of mockAppStateListeners) listener("background"); });
+  rerender(undefined);
+  mockAppState = "active";
+  mockPoll.mockResolvedValue({ expiresAt: Date.now() + 60_000, agentReadAt: Date.now(), messages: [] });
+  act(() => { for (const listener of mockAppStateListeners) listener("active"); });
+  rerender(undefined);
+  await waitFor(() => expect(mockRenew).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(result.current.status).toBe("connected"));
+  expect(result.current.chat?.agent_url).toBe(originalAgentUrl);
   unmount();
 });

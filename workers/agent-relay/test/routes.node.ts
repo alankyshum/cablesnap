@@ -6,12 +6,14 @@ import { once } from "node:events";
 import { AGENT_ACCESS_JSON_SCHEMA, AGENT_ACCESS_SKILL } from "../../../shared/agent-access.ts";
 
 const origin = "http://127.0.0.1:8792";
+const shortOrigin = "http://127.0.0.1:8793";
 let worker: ChildProcess;
+let shortWorker: ChildProcess;
 
-async function waitForWorker(): Promise<void> {
+async function waitForWorker(base = origin): Promise<void> {
   const deadline = Date.now() + 30_000;
   while (Date.now() < deadline) {
-    try { if ((await fetch(`${origin}/`)).ok) return; } catch { /* starting */ }
+    try { if ((await fetch(`${base}/`)).ok) return; } catch { /* starting */ }
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   throw new Error("wrangler dev did not become ready on 8792");
@@ -51,14 +53,36 @@ test.before(async () => {
   worker = spawn("./node_modules/.bin/wrangler", ["dev", "--port", "8792", "--ip", "127.0.0.1", "--var", "AGENT_POLL_WINDOW_MS:10000"], {
     cwd: process.cwd(), env: { ...process.env, WRANGLER_SEND_METRICS: "false" }, stdio: "ignore",
   });
-  await waitForWorker();
+  shortWorker = spawn("./node_modules/.bin/wrangler", ["dev", "--port", "8793", "--ip", "127.0.0.1", "--var", "CHAT_TTL_SECONDS:2"], {
+    cwd: process.cwd(), env: { ...process.env, WRANGLER_SEND_METRICS: "false" }, stdio: "ignore",
+  });
+  await Promise.all([waitForWorker(), waitForWorker(shortOrigin)]);
 });
 
 test.after(async () => {
-  if (!worker || worker.exitCode !== null) return;
-  worker.kill("SIGTERM");
-  await Promise.race([once(worker, "exit"), new Promise((resolve) => setTimeout(resolve, 2_000))]);
-  if (worker.exitCode === null) worker.kill("SIGKILL");
+  for (const process of [worker, shortWorker]) {
+    if (!process || process.exitCode !== null) continue;
+    process.kill("SIGTERM");
+    await Promise.race([once(process, "exit"), new Promise((resolve) => setTimeout(resolve, 2_000))]);
+    if (process.exitCode === null) process.kill("SIGKILL");
+  }
+});
+
+test("BLD agent-chat renew recreates an expired relay session with the same capabilities", async () => {
+  const createdResponse = await fetch(`${shortOrigin}/v2/chats`, json({ snapshot }));
+  assert.equal(createdResponse.status, 201);
+  const created = await createdResponse.json() as { sessionId: string; ownerToken: string; agentUrl: string };
+  const localAgentUrl = created.agentUrl.replace("https://cablesnap-agent-relay.alankyshum.workers.dev", shortOrigin);
+  await new Promise((resolve) => setTimeout(resolve, 2_200));
+  const ownerHeaders = { Authorization: `Bearer ${created.ownerToken}` };
+  assert.equal((await fetch(`${shortOrigin}/v2/chats/${created.sessionId}/messages?after=0`, { headers: ownerHeaders })).status, 410);
+  assert.equal((await fetch(`${localAgentUrl}&after=0&wait=0`)).status, 410);
+  assert.equal((await fetch(`${shortOrigin}/v2/chats/${created.sessionId}/renew`, json({ snapshot }, "wrong-owner"))).status, 401);
+  const renewed = await fetch(`${shortOrigin}/v2/chats/${created.sessionId}/renew`, json({ snapshot }, created.ownerToken));
+  assert.equal(renewed.status, 200);
+  assert.equal((await fetch(`${shortOrigin}/v2/chats/${created.sessionId}/messages?after=0`, { headers: ownerHeaders })).status, 200);
+  assert.equal((await fetch(`${localAgentUrl}&after=0&wait=0`)).status, 200);
+  assert.equal(localAgentUrl, created.agentUrl.replace("https://cablesnap-agent-relay.alankyshum.workers.dev", shortOrigin));
 });
 
 test("BLD agent-chat routes maintain one live invocation and preserve v1", async () => {

@@ -222,13 +222,21 @@ export class RelaySession extends DurableObject<Env> {
     if (!auth || !safeCapabilityEqual(ownerHash, auth.owner_hash)) throw new RequestError("invalid token", 401);
     const stored = this.ctx.storage.sql.exec<{ snapshot: string }>("SELECT snapshot FROM session WHERE id = 1").toArray()[0];
     const snapshotChanged = !stored || await snapshotContentHash(JSON.parse(stored.snapshot) as AgentSnapshot) !== await snapshotContentHash(snapshot);
-    this.ctx.storage.sql.exec("UPDATE session SET expires_at = ? WHERE id = 1", expiresAt);
-    if (snapshotChanged) {
-      this.ctx.storage.sql.exec("UPDATE session SET snapshot = ? WHERE id = 1", JSON.stringify(snapshot));
-      this.ctx.storage.sql.exec("INSERT INTO snapshot_state VALUES (1, 1) ON CONFLICT(id) DO UPDATE SET version = version + 1");
-      this.ctx.storage.sql.exec("DELETE FROM proposals");
-    }
-    this.ctx.storage.sql.exec("INSERT OR REPLACE INTO owner_presence VALUES (1, ?, 1)", Date.now());
+    // Expiry deletes payloads, not auth or monotonic cursors. Recreating the session from
+    // durable owner/agent hashes preserves the URL, while cursors prevent message reuse;
+    // presence is refreshed and the absent agent-read state forces a fresh read.
+    this.ctx.storage.transactionSync(() => {
+      this.ctx.storage.sql.exec(
+        "INSERT INTO session (id, owner_hash, agent_hash, expires_at, snapshot) VALUES (1, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET owner_hash = excluded.owner_hash, agent_hash = excluded.agent_hash, expires_at = excluded.expires_at, snapshot = excluded.snapshot",
+        auth.owner_hash, auth.agent_hash, expiresAt, JSON.stringify(snapshot),
+      );
+      this.ctx.storage.sql.exec("INSERT OR REPLACE INTO session_state VALUES (1, 'refreshed')");
+      if (snapshotChanged) {
+        this.ctx.storage.sql.exec("INSERT INTO snapshot_state VALUES (1, 1) ON CONFLICT(id) DO UPDATE SET version = version + 1");
+        this.ctx.storage.sql.exec("DELETE FROM proposals");
+      }
+      this.ctx.storage.sql.exec("INSERT OR REPLACE INTO owner_presence VALUES (1, ?, 1)", Date.now());
+    });
     await this.ctx.storage.setAlarm(expiresAt);
     return expiresAt;
   }
