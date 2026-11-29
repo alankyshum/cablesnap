@@ -1,4 +1,4 @@
-// BLD agent-chat slice two: fresh responsive state evidence at 360 and 700 dp.
+// BLD-978: covers visual acceptance at 360 and 700 dp.
 import { expect, test } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";

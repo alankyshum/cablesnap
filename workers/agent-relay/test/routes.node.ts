@@ -1,4 +1,4 @@
-// BLD agent-chat slice two: route, live-loop, and v1 compatibility coverage.
+// BLD-978: covers AC1–AC5 relay limits, pagination, polling, retention, and v1 compatibility.
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import test from "node:test";
@@ -7,8 +7,10 @@ import { AGENT_ACCESS_JSON_SCHEMA, AGENT_ACCESS_SKILL } from "../../../shared/ag
 
 const origin = "http://127.0.0.1:8792";
 const shortOrigin = "http://127.0.0.1:8793";
+const cappedOrigin = "http://127.0.0.1:8794";
 let worker: ChildProcess;
 let shortWorker: ChildProcess;
+let cappedWorker: ChildProcess;
 
 async function waitForWorker(base = origin): Promise<void> {
   const deadline = Date.now() + 30_000;
@@ -50,22 +52,50 @@ const v1Snapshot = {
 };
 
 test.before(async () => {
-  worker = spawn("./node_modules/.bin/wrangler", ["dev", "--port", "8792", "--ip", "127.0.0.1", "--var", "AGENT_POLL_WINDOW_MS:10000"], {
+  worker = spawn("./node_modules/.bin/wrangler", ["dev", "--port", "8792", "--ip", "127.0.0.1", "--inspector-port", "9329", "--persist-to", ".wrangler-test-main", "--var", "AGENT_POLL_WINDOW_MS:20000"], {
     cwd: process.cwd(), env: { ...process.env, WRANGLER_SEND_METRICS: "false" }, stdio: "ignore",
   });
-  shortWorker = spawn("./node_modules/.bin/wrangler", ["dev", "--port", "8793", "--ip", "127.0.0.1", "--var", "CHAT_TTL_SECONDS:2"], {
+  shortWorker = spawn("./node_modules/.bin/wrangler", ["dev", "--port", "8793", "--ip", "127.0.0.1", "--inspector-port", "9330", "--persist-to", ".wrangler-test-short", "--var", "CHAT_TTL_SECONDS:2"], {
     cwd: process.cwd(), env: { ...process.env, WRANGLER_SEND_METRICS: "false" }, stdio: "ignore",
   });
-  await Promise.all([waitForWorker(), waitForWorker(shortOrigin)]);
+  cappedWorker = spawn("./node_modules/.bin/wrangler", ["dev", "--port", "8794", "--ip", "127.0.0.1", "--inspector-port", "9331", "--persist-to", ".wrangler-test-capped", "--var", "CHAT_TTL_SECONDS:2", "--var", "SESSION_AUTH_RETENTION_SECONDS:1", "--var", "CHAT_MAX_MESSAGES_PER_ROLE:2", "--var", "CHAT_MAX_MESSAGE_BYTES_PER_ROLE:1200", "--var", "CHAT_MAX_PROPOSALS_PER_ROLE:1"], {
+    cwd: process.cwd(), env: { ...process.env, WRANGLER_SEND_METRICS: "false" }, stdio: "ignore",
+  });
+  await Promise.all([waitForWorker(), waitForWorker(shortOrigin), waitForWorker(cappedOrigin)]);
 });
 
 test.after(async () => {
-  for (const process of [worker, shortWorker]) {
+  for (const process of [worker, shortWorker, cappedWorker]) {
     if (!process || process.exitCode !== null) continue;
     process.kill("SIGTERM");
     await Promise.race([once(process, "exit"), new Promise((resolve) => setTimeout(resolve, 2_000))]);
     if (process.exitCode === null) process.kill("SIGKILL");
   }
+});
+
+test("BLD-978 AC1 v2 enforces per-role message, byte, and proposal caps with 429", async () => {
+  const created = await fetch(`${cappedOrigin}/v2/chats`, json({ snapshot })).then((response) => response.json()) as { sessionId: string; ownerToken: string; agentUrl: string };
+  const localAgentUrl = created.agentUrl.replace("https://cablesnap-agent-relay.alankyshum.workers.dev", cappedOrigin);
+  const proposal = { schemaVersion: "1", kind: "template-proposal", template: { name: "Cap test", exercises: [{ exerciseId: "exercise-1", targetSets: 3, targetReps: "8-10", restSeconds: 90 }] } };
+  assert.equal((await fetch(localAgentUrl, json({ kind: "proposal", text: "First", proposal }))).status, 201);
+  assert.equal((await fetch(localAgentUrl, json({ kind: "proposal", text: "Second", proposal }))).status, 429, "proposal count is capped independently of message count");
+  assert.equal((await fetch(localAgentUrl, json({ kind: "text", text: "x".repeat(900) }))).status, 201);
+  const limit = await fetch(localAgentUrl, json({ kind: "text", text: "x".repeat(300) }));
+  assert.equal(limit.status, 429);
+  assert.match(await limit.text(), /byte limit exceeded/);
+
+  assert.equal((await fetch(`${cappedOrigin}/v2/chats/${created.sessionId}/messages`, json({ kind: "text", text: "owner one" }, created.ownerToken))).status, 201);
+  assert.equal((await fetch(`${cappedOrigin}/v2/chats/${created.sessionId}/messages`, json({ kind: "text", text: "owner two" }, created.ownerToken))).status, 201);
+  const userLimit = await fetch(`${cappedOrigin}/v2/chats/${created.sessionId}/messages`, json({ kind: "text", text: "owner three" }, created.ownerToken));
+  assert.equal(userLimit.status, 429);
+});
+
+test("BLD-978 AC4 renewable auth is deleted after the configured post-expiry retention", async () => {
+  const created = await fetch(`${cappedOrigin}/v2/chats`, json({ snapshot })).then((response) => response.json()) as { sessionId: string; ownerToken: string };
+  await new Promise((resolve) => setTimeout(resolve, 3_300));
+  const renewed = await fetch(`${cappedOrigin}/v2/chats/${created.sessionId}/renew`, json({ snapshot }, created.ownerToken));
+  assert.equal(renewed.status, 401);
+  assert.match(await renewed.text(), /invalid token/);
 });
 
 test("BLD agent-chat renew recreates an expired relay session with the same capabilities", async () => {
@@ -113,6 +143,10 @@ test("BLD agent-chat routes maintain one live invocation and preserve v1", async
   assert.equal(readState.messages.length, 0, "agent read is visible before the first agent message");
   const repeated = await fetch(`${localAgentUrl}&after=0&wait=0`).then((response) => response.text());
   assert.equal("snapshot" in JSON.parse(repeated), false);
+  const quietPollStarted = Date.now();
+  const quietPoll = await fetch(`${origin}/v2/chats/${sessionId}/messages?after=0&wait=1`, { headers: ownerHeaders });
+  assert.equal(quietPoll.status, 200);
+  assert.ok(Date.now() - quietPollStarted >= 800, "an unchanged agentReadAt must not end an owner long poll early");
   const sse = await fetch(`${localAgentUrl}&stream=1&after=0`);
   assert.equal(sse.headers.get("content-type"), "text/event-stream; charset=utf-8");
   const reader = sse.body!.getReader();
@@ -165,7 +199,7 @@ test("BLD agent-chat routes maintain one live invocation and preserve v1", async
   const left = await fetch(`${localAgentUrl}&after=${approval.seq}&wait=0`).then((response) => response.json()) as { appActive: boolean; keepPolling: boolean; pollUntil: number };
   assert.equal(left.appActive, false, "leaving clears direct app presence immediately");
   assert.equal(left.keepPolling, true, "leaving does not shorten the last-seen polling window");
-  assert.ok(left.pollUntil > leaveStartedAt && left.pollUntil <= leaveStartedAt + 10_100);
+  assert.ok(left.pollUntil > leaveStartedAt && left.pollUntil <= leaveStartedAt + 20_100);
   await new Promise((resolve) => setTimeout(resolve, Math.max(0, left.pollUntil - Date.now() + 20)));
   const expiredWindow = await fetch(`${localAgentUrl}&after=${approval.seq}&wait=0`).then((response) => response.json()) as { keepPolling: boolean };
   assert.equal(expiredWindow.keepPolling, false, "agent polling ends only after the last-seen window");

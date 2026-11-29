@@ -1,4 +1,4 @@
-// BLD agent-chat slice two: AC1 compact payload and graceful history trimming.
+// BLD-978: covers AC2 bounded envelopes and paginated message continuation.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { AGENT_CHAT_SKILL, type AgentSnapshot } from "../../../shared/agent-access.ts";
@@ -58,6 +58,20 @@ test("BLD agent-chat AC1 3x history trims oldest sessions and announces it witho
   const trimmed = payload.historyTrimmed as { omittedSessions: number; retainedSessions: number };
   assert.ok(trimmed.omittedSessions > 0);
   assert.equal((payload.snapshot as AgentSnapshot).sessions.length, trimmed.retainedSessions);
+});
+
+test("BLD-978 AC2 paginates unacked messages without advancing past the retained page", () => {
+  const compact = compactAgentChatSnapshot(realisticSnapshot(), "kg");
+  const messages = Array.from({ length: 4 }, (_, index) => ({ seq: index + 1, text: "x".repeat(18_000) }));
+  const payload = compactChatEnvelope({
+    snapshot: compact, messages, expiresAt: Date.now() + 86_400_000, appActive: true,
+    keepPolling: true, pollUntil: Date.now() + 600_000, snapshotVersion: 0, nextAfter: 4,
+  });
+  assert.ok(bytes(payload) <= MAX_CHAT_PAYLOAD_BYTES);
+  const retained = payload.messages as Array<{ seq: number }>;
+  assert.ok(retained.length > 0 && retained.length < messages.length);
+  assert.equal(payload.nextAfter, retained.at(-1)?.seq);
+  assert.ok((payload.messagesPaginated as { count: number }).count > 0);
 });
 
 test("BLD agent-chat prompt and skill stop rules match relay polling fields", () => {

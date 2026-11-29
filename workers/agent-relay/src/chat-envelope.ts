@@ -7,27 +7,53 @@ export function utf8Bytes(value: string): number {
 export const OWNER_ACTIVE_WINDOW_MS = 15_000;
 export const DEFAULT_AGENT_POLL_WINDOW_MS = 10 * 60_000;
 
-export function compactChatEnvelope(
-  envelope: { snapshot: AgentSnapshot; messages: unknown[]; expiresAt: number; appActive: boolean; keepPolling: boolean; pollUntil: number; snapshotVersion: number; nextAfter: number },
-): Record<string, unknown> {
+type EnvelopeMessage = { seq: number };
+type ChatEnvelopeInput = {
+  snapshot: AgentSnapshot; messages: EnvelopeMessage[]; expiresAt: number; appActive: boolean;
+  keepPolling: boolean; pollUntil: number; snapshotVersion: number; nextAfter: number;
+};
+
+export function paginateChatEnvelope<T extends { messages: EnvelopeMessage[]; nextAfter: number }>(
+  envelope: T,
+  after: number,
+): T {
+  const messages = [...envelope.messages];
+  const omittedMessages = { count: 0, reason: "unacknowledged messages omitted; continue with nextAfter" };
+  let result: Record<string, unknown> = { ...envelope, messages };
+  const fits = () => utf8Bytes(JSON.stringify(result)) <= MAX_CHAT_PAYLOAD_BYTES;
+  while (messages.length > 0 && !fits()) {
+    messages.pop();
+    omittedMessages.count += 1;
+    result = {
+      ...envelope,
+      messages,
+      nextAfter: messages.length > 0 ? messages[messages.length - 1].seq : after,
+      messagesPaginated: omittedMessages,
+    };
+  }
+  return result as T;
+}
+
+export function compactChatEnvelope(envelope: ChatEnvelopeInput, after = 0): Record<string, unknown> {
   const base = { ...envelope, schema: AGENT_ACCESS_JSON_SCHEMA, skill: AGENT_CHAT_SKILL };
-  const size = () => utf8Bytes(JSON.stringify(base));
-  if (size() <= MAX_CHAT_PAYLOAD_BYTES) return base;
+  if (utf8Bytes(JSON.stringify(base)) <= MAX_CHAT_PAYLOAD_BYTES) return base;
 
   const sessions = [...envelope.snapshot.sessions];
   const retained = { ...envelope.snapshot, sessions };
   const historyTrimmed = { omittedSessions: 0, retainedSessions: sessions.length, reason: "oldest sessions omitted to keep the chat payload below 60 KB" };
-  const trimmed = { ...base, snapshot: retained, historyTrimmed };
-  const trimmedSize = () => utf8Bytes(JSON.stringify(trimmed));
-  while (sessions.length > 0 && trimmedSize() > MAX_CHAT_PAYLOAD_BYTES) {
+  let result: Record<string, unknown> = { ...base, snapshot: retained, historyTrimmed };
+  const fits = () => utf8Bytes(JSON.stringify(result)) <= MAX_CHAT_PAYLOAD_BYTES;
+  while (sessions.length > 0 && !fits()) {
     sessions.shift();
     historyTrimmed.omittedSessions += 1;
     historyTrimmed.retainedSessions = sessions.length;
+    result = { ...base, snapshot: retained, historyTrimmed };
   }
-  if (trimmedSize() > MAX_CHAT_PAYLOAD_BYTES) {
-    return { ...trimmed, snapshot: { ...retained, sessions: [] }, history: "Snapshot metadata was retained; all sessions were omitted to stay below 60 KB." };
-  }
-  return trimmed;
+
+  const paginated = paginateChatEnvelope(result as ChatEnvelopeInput, after);
+  if (utf8Bytes(JSON.stringify(paginated)) <= MAX_CHAT_PAYLOAD_BYTES) return paginated;
+  const metadataOnly = { ...paginated, snapshot: { ...retained, sessions: [] }, contextOmitted: "Snapshot metadata exceeded the 60 KB envelope; request it separately with a shorter history." };
+  return utf8Bytes(JSON.stringify(metadataOnly)) <= MAX_CHAT_PAYLOAD_BYTES ? metadataOnly : paginateChatEnvelope({ ...metadataOnly, snapshot: undefined } as unknown as ChatEnvelopeInput, after);
 }
 
 export function proposalExerciseIds(snapshot: AgentSnapshot): Set<string> {

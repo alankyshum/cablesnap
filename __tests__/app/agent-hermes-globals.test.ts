@@ -1,4 +1,4 @@
-// BLD agent-chat AC9: branch-added app code must not rely on web-only globals in Hermes.
+// BLD-978: covers AC9 Hermes-safe branch-added app code.
 import fs from "node:fs";
 import path from "node:path";
 const changedAppFiles = [

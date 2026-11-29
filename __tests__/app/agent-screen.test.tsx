@@ -1,4 +1,4 @@
-// BLD agent-chat: first-contact composer remains usable while waiting for an agent.
+// BLD-978: covers AC1 first-contact composer availability.
 import { act, fireEvent, render } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform } from "react-native";
