@@ -157,3 +157,19 @@ export const AGENT_ACCESS_JSON_SCHEMA = {
 } as const;
 
 export const AGENT_ACCESS_SKILL = `# CableSnap Agent access (schema ${AGENT_ACCESS_SCHEMA_VERSION})\n\nThe shared snapshot is private and temporary. Analyze it without changing user data, and use only IDs from exerciseLibrary. Validate proposal JSON at /v1/schema.json (schemaVersion "${AGENT_ACCESS_SCHEMA_VERSION}").\n\n- HTTP-capable agents: POST exactly one validated template-proposal to the proposal URL with Authorization: Bearer <agent token>. Do not also output JSON.\n- If Cloudflare returns HTTP 403 with "error code: 1010", retry with a normal User-Agent such as CableSnapAgent/1.0; never interpret that edge check as a schema result.\n- If HTTP remains unavailable, act as browse-only and output exactly one fenced \`\`\`json block containing a valid proposal, with no error object or second block.\n- Never expose tokens, request owner endpoints, or retain the snapshot beyond this session.\n- Equipment photos stay with the agent: ask the user to provide them directly in chat.\n`;
+
+export const AGENT_CHAT_SKILL = `# CableSnap Agent chat (schema ${AGENT_ACCESS_SCHEMA_VERSION})
+
+The private snapshot is compact. Keep it in this chat only and never expose or request another capability URL.
+
+Snapshot encoding:
+- exerciseLibrary items are [id, name].
+- sessions are [startedAtUnixMs, name, durationSeconds, notes, sets].
+- sets are [exerciseLibrary index, setNumber, weight, reps, setType, weightUnit, completed, startedAtUnixMs]. Preserve warmup/working type and weight unit when analyzing.
+- templates are [name, [exerciseLibrary index, targetSets, targetReps, restSeconds][]].
+- personalRecords are [exerciseLibrary index, maxWeight].
+- If historyTrimmed is present, oldest sessions were omitted to stay below 60 KB; state that limitation explicitly.
+
+Immediately after your first read, post one short opening message. Say what you read, including the session count and date range, then ask what the user wants help with. Post a template proposal only when useful or asked, and use only exercise IDs in the supplied library. Answer the user's actual request. Every write, read, and acknowledgement uses the single chat URL and a descriptive User-Agent. Bounded GETs are the normal path. SSE is optional: use it only with a client that prints each streamed chunk; otherwise a buffered client may appear to time out.
+
+Keep issuing bounded GET polls while keepPolling is true and Date.now() is below pollUntil and expiresAt. Follow the prompt's numbered curl commands. Do not stop merely because appActive becomes false. When keepPolling becomes false, pollUntil is reached, or the chat expires, stop and tell the user to reopen the CableSnap Agent chat and ask you to resume with the same prompt.`;

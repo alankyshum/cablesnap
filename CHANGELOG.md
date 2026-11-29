@@ -22,6 +22,15 @@ marker) at release time.
 
 ## Unreleased
 
+- Added an **Agent** chat tab that connects your trusted AI agent through a temporary, private workout relay and keeps received replies on-device.
+- Completed two-way **Agent** chat: approve or reject proposed templates, send replies, switch isolated chat histories, and renew expiring chats while keeping history on-device.
+- Hardened **Agent** chat for large workout histories and Android: copy prompt is reliable on Hermes and long chats stay below the relay cap.
+- Fixed **Agent** chat live polling so leaving the tab or briefly backgrounding does not shorten the agent's 10-minute polling window, user approvals and replies cannot be skipped, and stale agents show resume guidance instead of a misleading Connected status.
+- Fixed **Agent** chat first contact: the agent is prompted to open the conversation after reading your history, and you can type immediately while the app waits for it to connect.
+- Fixed **Agent** chat on Android so Send reply stays above the keyboard, and avoids refreshing unchanged workout data when returning to the app.
+- Fixed **Agent** chat status so Connected means the agent checked in within the last minute; otherwise the app says the agent stopped checking and keeps queued replies available.
+- Fixed **Agent** chat expiry so expired chats show Expired and can renew without changing the agent URL or credentials.
+- Fixed **Agent** chat template approval so the new template appears immediately in Workouts and cannot be duplicated by a double tap.
 - **Internal: F-Droid recipe CI now trusts its mounted fdroiddata workspace**, allowing the automated four-ABI recipe build to run after a release.
 - **Internal: F-Droid recipe CI removes a stale scanner ignore**, preventing the current Expo dependency graph from blocking all four ABI builds before Gradle runs.
 - **Internal: F-Droid recipe CI installs shared build packages once**, allowing all four ABI entries to run sequentially in its reusable container.

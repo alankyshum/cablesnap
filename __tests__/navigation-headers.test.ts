@@ -77,9 +77,12 @@ describe("Navigation tab configuration stays in lockstep", () => {
     expect(orderKeys).toEqual(Object.keys(TAB_LABELS).sort());
   });
 
-  it("does not register the removed AI tab route", () => {
+  it("registers Agent in the former AI tab slot without restoring the rejected route", () => {
     const tabLayout = read("app/(tabs)/_layout.tsx");
     const removedRoute = ["ai", "coach"].join("-");
+    expect(TAB_ORDER).toEqual(["agent", "nutrition", "index", "progress", "settings"]);
+    expect(TAB_ICONS.agent).toBe("robot");
+    expect(tabLayout).toContain('name="agent"');
     expect(tabLayout).not.toContain(`name="${removedRoute}"`);
   });
 

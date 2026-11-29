@@ -8,6 +8,7 @@ import {
   AGENT_ACCESS_JSON_SCHEMA,
   AGENT_ACCESS_SCHEMA_VERSION,
   AGENT_ACCESS_SKILL,
+  AGENT_CHAT_SKILL,
   MAX_PROPOSAL_BYTES,
   validateAgentSnapshot,
   validateAgentTemplateProposal,
@@ -34,10 +35,16 @@ const valid = {
 describe("BLD-5100 Agent access contract", () => {
   it("BLD-5100 AC1 publishes the shared schema version and skill", () => {
     expect(validateAgentTemplateProposal(valid).success).toBe(true);
-    expect(AGENT_ACCESS_SKILL).toContain("/v1/schema.json");
-    expect(AGENT_ACCESS_SKILL).toContain("act as browse-only and output exactly one fenced");
+    expect(AGENT_ACCESS_SKILL).toContain("HTTP-capable agents: POST exactly one validated template-proposal");
     expect(AGENT_ACCESS_SKILL).toContain("error code: 1010");
-    expect(AGENT_ACCESS_SKILL).toContain("HTTP-capable agents: POST exactly one");
+    expect(AGENT_ACCESS_SKILL).toContain("exactly one fenced");
+    expect(AGENT_CHAT_SKILL).toContain("Keep issuing bounded GET polls");
+    expect(AGENT_CHAT_SKILL).toContain("SSE is optional");
+    expect(AGENT_CHAT_SKILL).toContain("weightUnit");
+    expect(AGENT_CHAT_SKILL).toMatch(/immediately after (?:your )?first read|right after (?:your )?first read/i);
+    expect(AGENT_CHAT_SKILL).toMatch(/what you (?:read|found).*(?:session count|date range)|(?:session count|date range).*question/i);
+    expect(AGENT_CHAT_SKILL).toMatch(/ask.*what.*(?:help|want|goal)/i);
+    expect(AGENT_CHAT_SKILL).toMatch(/template.*only.*(?:useful|asked)/i);
   });
 
   it("BLD-5100 AC9 rejects schema-invalid and oversized proposals", () => {
@@ -65,7 +72,7 @@ describe("BLD-5100 Agent access contract", () => {
     expect(AGENT_ACCESS_JSON_SCHEMA.properties.schemaVersion.const).toBe(AGENT_ACCESS_SCHEMA_VERSION);
     expect(AGENT_ACCESS_JSON_SCHEMA.properties.kind.const).toBe(valid.kind);
     expect(AGENT_ACCESS_JSON_SCHEMA.$id).toBe("https://cablesnap-agent-relay.alankyshum.workers.dev/v1/schema.json");
-    expect(AGENT_ACCESS_SKILL).toContain(`/v1/schema.json (schemaVersion "${AGENT_ACCESS_SCHEMA_VERSION}")`);
+    expect(AGENT_ACCESS_SKILL).toContain(`schema ${AGENT_ACCESS_SCHEMA_VERSION}`);
   });
 
   it("BLD-5100 network boundary rejects arbitrary and AI-provider relay origins", () => {

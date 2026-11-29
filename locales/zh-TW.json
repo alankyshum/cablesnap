@@ -1,4 +1,19 @@
 {
+  "floatingTabBar.tabs.agent": {
+    "message": "代理",
+    "srcHash": "046d4552bece",
+    "origin": "human"
+  },
+  "tabs.agent.title": {
+    "message": "代理",
+    "srcHash": "63715586e036",
+    "origin": "human"
+  },
+  "tabs.agent.header": {
+    "message": "代理",
+    "srcHash": "191df9f69623",
+    "origin": "human"
+  },
   "settings.integrations.agentAccess": {
     "message": "代理存取",
     "srcHash": "4651ea5ab936",

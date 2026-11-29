@@ -6,8 +6,11 @@ import {
   type AgentAccessScope,
   type AgentSnapshot,
 } from "@/shared/agent-access";
+import { compactAgentChatSnapshot } from "@/shared/agent-chat-compact";
+import { utf8Bytes } from "@/lib/utf8";
 import { getDrizzle } from "./db/helpers";
 import {
+  bodySettings,
   exercises,
   templateExercises,
   workoutSessions,
@@ -99,8 +102,17 @@ export async function buildAgentSnapshot(options: AgentSnapshotOptions): Promise
   };
   const validated = validateAgentSnapshot(snapshot);
   if (!validated.success) throw new Error(validated.error);
-  if (new TextEncoder().encode(JSON.stringify(validated.data)).byteLength > MAX_SNAPSHOT_BYTES) {
+  if (utf8Bytes(JSON.stringify(validated.data)) > MAX_SNAPSHOT_BYTES) {
     throw new Error("Workout snapshot is too large; choose a shorter date range.");
   }
   return validated.data;
+}
+
+export async function buildAgentChatSnapshot(options: AgentSnapshotOptions): Promise<AgentSnapshot> {
+  const snapshot = await buildAgentSnapshot(options);
+  const db = await getDrizzle();
+  const settings = await db.select({ weightUnit: bodySettings.weight_unit })
+    .from(bodySettings).limit(1).all();
+  const defaultUnit = settings[0]?.weightUnit || "kg";
+  return compactAgentChatSnapshot(snapshot, defaultUnit);
 }

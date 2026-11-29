@@ -11,6 +11,7 @@ export type Screen = {
 
 export const TAB_SCREENS: Screen[] = [
   { name: "Workouts", path: "/" },
+  { name: "Agent", path: "/agent" },
   { name: "Exercises", path: "/exercises" },
   { name: "Nutrition", path: "/nutrition" },
   { name: "Progress", path: "/progress" },

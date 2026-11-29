@@ -13,6 +13,7 @@ type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export const TAB_ICONS: Record<string, IconName> = {
+  agent: "robot",
   nutrition: "food-apple",
   index: "arm-flex",
   progress: "chart-line",
@@ -20,6 +21,7 @@ export const TAB_ICONS: Record<string, IconName> = {
 };
 
 export const TAB_LABELS: Record<string, string> = {
+  agent: "Agent",
   nutrition: "Nutrition",
   index: "Workouts",
   progress: "Progress",
@@ -28,6 +30,7 @@ export const TAB_LABELS: Record<string, string> = {
 
 function getTabLabels(): Record<string, string> {
   return {
+    agent: t({ id: "floatingTabBar.tabs.agent", message: "Agent" }),
     nutrition: t({ id: "floatingTabBar.tabs.nutrition", message: "Nutrition" }),
     index: t({ id: "floatingTabBar.tabs.workouts", message: "Workouts" }),
     progress: t({ id: "floatingTabBar.tabs.progress", message: "Progress" }),
@@ -59,6 +62,7 @@ export function TabButton({
   return (
     <AnimatedPressable
       onPress={onPress}
+      testID={routeName === "agent" ? "agent-tab-button" : undefined}
       onPressIn={() => { onPressIn(); Haptics.selectionAsync(); }}
       onPressOut={onPressOut}
       accessibilityRole="tab"
