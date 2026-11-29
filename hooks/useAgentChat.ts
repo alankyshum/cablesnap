@@ -282,7 +282,7 @@ export function useAgentChat() {
     try {
       const proposal = JSON.parse(message.proposal_json) as AgentTemplateProposal;
       if (outcome === "approved" && message.outcome !== "approved") {
-        await importAgentTemplate(proposal);
+        await importAgentTemplate(proposal, message.id);
         bumpQueryVersion("home");
         await queryClient.invalidateQueries({ queryKey: ["home"] });
       }

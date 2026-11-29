@@ -1,11 +1,11 @@
-// BLD agent-chat: AC4 renew-on-reopen and AC5 idempotent approval/event retry.
+// BLD-978: covers AC3 reconnect state and AC5 idempotent approval retries.
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { AppState, type AppStateStatus } from "react-native";
 import type { AgentChatRow, AgentMessageRow } from "@/lib/db/schema";
 
 const mockSnapshot = jest.fn(async (options: unknown) => { void options; return { schemaVersion: "1" }; });
 const mockRenew = jest.fn(async (session: unknown, snapshot: unknown) => { void session; void snapshot; return { expiresAt: Date.now() + 86_400_000 }; });
-const mockImport = jest.fn(async (value: unknown) => { void value; return "template-id"; });
+const mockImport = jest.fn(async (value: unknown, marker?: string) => { void value; void marker; return "template-id"; });
 const mockSend = jest.fn();
 const mockSetOutcome = jest.fn();
 const mockPoll = jest.fn<Promise<{ expiresAt: number; agentReadAt: number | null; messages: AgentMessageRow[] }>, [unknown, number, boolean, AbortSignal?]>(async () => ({ expiresAt: mockChat.expires_at, agentReadAt: null, messages: [] }));
@@ -46,7 +46,7 @@ jest.mock("@/lib/db/agent-chat", () => ({
 }));
 jest.mock("@/lib/db/agent-access", () => ({
   getAgentExerciseNames: jest.fn(async () => ({ "exercise-1": "Bench Press" })),
-  importAgentTemplate: (value: unknown) => mockImport(value),
+  importAgentTemplate: (value: unknown, marker?: string) => mockImport(value, marker),
 }));
 
 import { useAgentChat } from "../../hooks/useAgentChat";
@@ -126,6 +126,7 @@ test("BLD agent-chat approval refreshes Templates after one durable import under
     ]);
   });
   expect(mockImport).toHaveBeenCalledTimes(1);
+  expect(mockImport).toHaveBeenCalledWith(proposal, "message-1");
   expect(mockBumpQueryVersion).toHaveBeenCalledTimes(1);
   expect(mockBumpQueryVersion).toHaveBeenCalledWith("home");
   expect(mockInvalidateQueries).toHaveBeenCalledTimes(1);
