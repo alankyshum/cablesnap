@@ -17,7 +17,7 @@ Two-way chat with the user's own HTTP-capable AI agent through a private relay. 
 
 ## How to get to it (user POV)
 - Tap **Agent** in the floating tab bar, then **Copy prompt** and paste it into the agent app.
-- The reply box is usable immediately after the prompt is copied; text waits for the agent to read. The relay marks the agent connected as soon as it reads the chat, even before its first reply.
+- The reply box is usable immediately after the prompt is copied; text waits for the agent to read. The relay marks the agent connected only while it has read in the last 60 seconds; stale reads show an idle status with resume guidance.
 - `/settings/agent-access` only redirects to `/agent`.
 
 ## Code entry points
@@ -30,7 +30,7 @@ Two-way chat with the user's own HTTP-capable AI agent through a private relay. 
 - Legacy, not used by the UI: `/v1/sessions`, `useAgentAccess.ts`, `agent-access-session-store.ts`, paste-back parser `agent-access-proposal.ts`.
 
 ## Gotchas
-- Owner polling runs only while the tab is focused and app active. Blur/leaving clears relay presence; app backgrounding aborts the owner's request but preserves the last-seen timestamp so the agent may continue for the server's 10-minute grace window.
+- Owner polling runs only while the tab is focused and app active. Blur/leaving and backgrounding stop the app's request; a leave clears direct presence without shortening the server's 10-minute last-seen polling window.
 - `appActive` (15s window) and `keepPolling` differ: the former describes direct app presence, while the latter remains true for up to 10 minutes after it was last seen and never past expiry.
 - Snapshot must pass the 2 MB check before compaction; context reads trim oldest sessions toward 60 KB and report it. Polls omit the snapshot unless `context=1`.
 - Approval saves the template before sending the event; the in-session retry does not re-import. Unknown/deleted exercise IDs are blocked.

@@ -92,6 +92,14 @@ test("BLD first-contact agent read connects the chat before any agent message", 
   unmount();
 });
 
+test("BLD agent-chat stale agent reads become idle after roughly 60 seconds", async () => {
+  mockPoll.mockResolvedValue({ expiresAt: mockChat.expires_at, agentReadAt: Date.now() - 61_000, messages: [] });
+  const { result, unmount } = renderHook(() => useAgentChat());
+  await waitFor(() => expect(result.current.status).toBe("idle"));
+  expect(result.current.messages).toEqual([]);
+  unmount();
+});
+
 test("BLD live-loop AC3 a just-created chat is not renewed immediately", async () => {
   const { result, unmount } = renderHook(() => useAgentChat());
   await waitFor(() => expect(mockRenew).toHaveBeenCalledTimes(1));

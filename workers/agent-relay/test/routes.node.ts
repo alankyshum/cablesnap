@@ -136,9 +136,15 @@ test("BLD agent-chat routes maintain one live invocation and preserve v1", async
   assert.equal((await fetch(`${origin}/v2/chats/${sessionId}/renew`, json({ snapshot: changedSnapshot }, created.ownerToken))).status, 200);
   const refreshed = await fetch(`${localAgentUrl}&after=${approval.seq}&wait=0`).then((response) => response.json()) as { snapshotVersion: number };
   assert.equal(refreshed.snapshotVersion, 1);
+  const leaveStartedAt = Date.now();
   assert.equal((await fetch(`${origin}/v2/chats/${sessionId}/presence`, { method: "DELETE", headers: ownerHeaders })).status, 204);
-  const left = await fetch(`${localAgentUrl}&after=${approval.seq}&wait=1`).then((response) => response.json()) as { keepPolling: boolean };
-  assert.equal(left.keepPolling, false, "leaving clears presence so the agent stops without waiting for the grace window");
+  const left = await fetch(`${localAgentUrl}&after=${approval.seq}&wait=0`).then((response) => response.json()) as { appActive: boolean; keepPolling: boolean; pollUntil: number };
+  assert.equal(left.appActive, false, "leaving clears direct app presence immediately");
+  assert.equal(left.keepPolling, true, "leaving does not shorten the last-seen polling window");
+  assert.ok(left.pollUntil > leaveStartedAt && left.pollUntil <= leaveStartedAt + 10_100);
+  await new Promise((resolve) => setTimeout(resolve, Math.max(0, left.pollUntil - Date.now() + 20)));
+  const expiredWindow = await fetch(`${localAgentUrl}&after=${approval.seq}&wait=0`).then((response) => response.json()) as { keepPolling: boolean };
+  assert.equal(expiredWindow.keepPolling, false, "agent polling ends only after the last-seen window");
 
   assert.equal(await fetch(`${origin}/v1/skill.md`).then((response) => response.text()), AGENT_ACCESS_SKILL);
   assert.equal(await fetch(`${origin}/v1/schema.json`).then((response) => response.text()), JSON.stringify(AGENT_ACCESS_JSON_SCHEMA));

@@ -19,7 +19,8 @@ import { bumpQueryVersion } from "@/lib/query";
 import type { AgentTemplateProposal } from "@/shared/agent-access";
 
 const DEFAULT_SCOPE = { sessions: true, templates: true, exerciseLibrary: true, personalRecords: true };
-export type AgentChatStatus = "waiting" | "connected" | "expired" | "error";
+const AGENT_READ_STALE_MS = 60_000;
+export type AgentChatStatus = "waiting" | "connected" | "idle" | "expired" | "error";
 
 type FailureAction = "poll" | "renew" | null;
 
@@ -278,8 +279,8 @@ export function useAgentChat() {
   const status: AgentChatStatus = useMemo(() => {
     if (error) return "error";
     if (chat && chat.expires_at <= now) return "expired";
-    if (agentReadAt !== null || messages.some((message) => message.role === "agent" || message.kind === "proposal")) return "connected";
-    return "waiting";
+    if (agentReadAt !== null) return now - agentReadAt <= AGENT_READ_STALE_MS ? "connected" : "idle";
+    return messages.some((message) => message.role === "agent" || message.kind === "proposal") ? "idle" : "waiting";
   }, [agentReadAt, chat, error, messages, now]);
 
   return { chat, chats, messages, exerciseNames, proposalErrors, busy, status, start, selectChat, copyPrompt, renew, send, respondToProposal, retry, now };

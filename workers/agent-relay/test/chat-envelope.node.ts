@@ -1,9 +1,9 @@
 // BLD agent-chat slice two: AC1 compact payload and graceful history trimming.
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { AgentSnapshot } from "../../../shared/agent-access.ts";
+import { AGENT_CHAT_SKILL, type AgentSnapshot } from "../../../shared/agent-access.ts";
 import { compactAgentChatSnapshot } from "../../../shared/agent-chat-compact.ts";
-import { MAX_CHAT_PAYLOAD_BYTES, compactChatEnvelope } from "../src/chat-envelope.ts";
+import { MAX_CHAT_PAYLOAD_BYTES, compactChatEnvelope, createChatPrompt } from "../src/chat-envelope.ts";
 
 function realisticSnapshot(sessionCount = 32): AgentSnapshot {
   const started = Date.UTC(2026, 10, 1);
@@ -58,4 +58,14 @@ test("BLD agent-chat AC1 3x history trims oldest sessions and announces it witho
   const trimmed = payload.historyTrimmed as { omittedSessions: number; retainedSessions: number };
   assert.ok(trimmed.omittedSessions > 0);
   assert.equal((payload.snapshot as AgentSnapshot).sessions.length, trimmed.retainedSessions);
+});
+
+test("BLD agent-chat prompt and skill stop rules match relay polling fields", () => {
+  const prompt = createChatPrompt("https://example.invalid/v2/chat?token=secret");
+  for (const instructions of [prompt, AGENT_CHAT_SKILL]) {
+    assert.match(instructions, /keepPolling/);
+    assert.match(instructions, /pollUntil/);
+    assert.match(instructions, /expiresAt/);
+    assert.doesNotMatch(instructions, /(?:when|while) appActive becomes false|while appActive is true/i);
+  }
 });

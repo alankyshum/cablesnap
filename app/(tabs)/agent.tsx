@@ -75,7 +75,7 @@ export default function AgentScreen() {
   const tabBarHeight = useFloatingTabBarHeight();
   const agent = useAgentChat();
   const expired = agent.status === "expired";
-  const statusText = expired ? "Expired · tap to renew" : agent.status === "connected" ? "Your agent is connected" : agent.status === "error" ? "Couldn't connect to your agent. Check your connection and try again." : "Waiting for your agent";
+  const statusText = expired ? "Expired · tap to renew" : agent.status === "connected" ? "Your agent is connected" : agent.status === "idle" ? "Your agent stopped checking. Ask it to resume." : agent.status === "error" ? "Couldn't connect to your agent. Check your connection and try again." : "Waiting for your agent";
   return (
     <KeyboardAvoidingView testID="agent-keyboard-avoid" style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
     <View testID="agent-screen" style={[styles.screen, { backgroundColor: colors.background }]}>

@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform } from "react-native";
 import type { AgentChatRow } from "@/lib/db/schema";
 
 const mockSend = jest.fn(async () => true);
+let mockStatus = "waiting";
 const mockChat: AgentChatRow = {
   id: "chat-1", relay_session_id: "relay-1", owner_token: "", agent_url: "http://example/chat",
   prompt: "prompt", expires_at: Date.now() + 3_600_000, last_seq: 0, created_at: Date.now(),
@@ -14,7 +15,7 @@ jest.mock("@expo/vector-icons", () => ({ MaterialCommunityIcons: () => null }));
 jest.mock("@/hooks/useAgentChat", () => ({
   useAgentChat: () => ({
     chat: mockChat, chats: [mockChat], messages: [], exerciseNames: {}, proposalErrors: {}, busy: false,
-    status: "waiting", start: jest.fn(), selectChat: jest.fn(), copyPrompt: jest.fn(), renew: jest.fn(),
+    status: mockStatus, start: jest.fn(), selectChat: jest.fn(), copyPrompt: jest.fn(), renew: jest.fn(),
     send: mockSend, respondToProposal: jest.fn(), retry: jest.fn(), now: Date.now(),
   }),
 }));
@@ -25,6 +26,8 @@ jest.mock("@shopify/flash-list", () => ({ FlashList: ({ data, renderItem, ListEm
 
 import AgentScreen from "../../app/(tabs)/agent";
 
+beforeEach(() => { mockStatus = "waiting"; });
+
 test("BLD first-contact composer is usable before the first agent message", async () => {
   const view = render(<AgentScreen />);
   const input = view.getByTestId("agent-composer-input");
@@ -34,6 +37,14 @@ test("BLD first-contact composer is usable before the first agent message", asyn
   await act(async () => { fireEvent.press(send); });
   expect(mockSend).toHaveBeenCalledWith("Analyze my recent strength trend");
   expect(view.getByTestId("agent-status-waiting")).toBeTruthy();
+});
+
+test("BLD stale agent status explains how to resume and keeps the composer usable", () => {
+  mockStatus = "idle";
+  const view = render(<AgentScreen />);
+  expect(view.getByTestId("agent-status-idle")).toBeTruthy();
+  expect(view.getByText("Your agent stopped checking. Ask it to resume.")).toBeTruthy();
+  expect(view.getByTestId("agent-composer-input")).toBeTruthy();
 });
 
 test("BLD Android composer moves above the software keyboard", () => {
