@@ -1,5 +1,6 @@
 import * as Clipboard from "expo-clipboard";
 import { useIsFocused } from "@react-navigation/native";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useToast } from "@/components/ui/bna-toast";
@@ -14,6 +15,7 @@ import {
 } from "@/lib/db/agent-chat";
 import { getAgentExerciseNames, importAgentTemplate } from "@/lib/db/agent-access";
 import type { AgentChatRow, AgentMessageRow } from "@/lib/db/schema";
+import { bumpQueryVersion } from "@/lib/query";
 import type { AgentTemplateProposal } from "@/shared/agent-access";
 
 const DEFAULT_SCOPE = { sessions: true, templates: true, exerciseLibrary: true, personalRecords: true };
@@ -23,6 +25,7 @@ type FailureAction = "poll" | "renew" | null;
 
 export function useAgentChat() {
   const focused = useIsFocused();
+  const queryClient = useQueryClient();
   const { error: toastError, success: toastSuccess } = useToast();
   const [chat, setChat] = useState<AgentChatRow | null>(null);
   const [chats, setChats] = useState<AgentChatRow[]>([]);
@@ -38,6 +41,7 @@ export function useAgentChat() {
   const activeChat = useRef<AgentChatRow | null>(null);
   const pollController = useRef<AbortController | null>(null);
   const pollFailures = useRef(0);
+  const proposalActions = useRef(new Set<string>());
   const nextPollAt = useRef(0);
   const lastRenewed = useRef<Record<string, number>>({});
   const failureAction = useRef<FailureAction>(null);
@@ -246,12 +250,17 @@ export function useAgentChat() {
   }, [chat, refreshHistory, reportFailure, reportRecovery, session]);
 
   const respondToProposal = useCallback(async (message: AgentMessageRow, outcome: "approved" | "rejected") => {
-    if (!chat || message.kind !== "proposal" || !message.proposal_json) return;
+    if (!chat || message.kind !== "proposal" || !message.proposal_json || proposalActions.current.has(message.id)) return;
+    proposalActions.current.add(message.id);
     setBusy(true);
     setProposalErrors((current) => ({ ...current, [message.id]: "" }));
     try {
       const proposal = JSON.parse(message.proposal_json) as AgentTemplateProposal;
-      if (outcome === "approved" && message.outcome !== "approved") await importAgentTemplate(proposal);
+      if (outcome === "approved" && message.outcome !== "approved") {
+        await importAgentTemplate(proposal);
+        bumpQueryVersion("home");
+        await queryClient.invalidateQueries({ queryKey: ["home"] });
+      }
       if (message.outcome !== outcome) { await setAgentMessageOutcome(message.id, outcome); await refreshHistory(chat); }
       await sendAgentChatMessage(await session(chat), { kind: "event", text: outcome === "approved" ? `Approved template proposal: ${proposal.template.name}` : `Rejected template proposal: ${proposal.template.name}`, idempotencyKey: `${message.id}:${outcome}` });
       reportRecovery();
@@ -260,8 +269,11 @@ export function useAgentChat() {
       const failure = caught instanceof Error ? caught.message : "Couldn't import this template. Try again.";
       setProposalErrors((current) => ({ ...current, [message.id]: failure }));
       toastError(failure);
-    } finally { setBusy(false); }
-  }, [chat, refreshHistory, reportRecovery, session, toastError, toastSuccess]);
+    } finally {
+      proposalActions.current.delete(message.id);
+      setBusy(false);
+    }
+  }, [chat, queryClient, refreshHistory, reportRecovery, session, toastError, toastSuccess]);
 
   const status: AgentChatStatus = useMemo(() => {
     if (error) return "error";

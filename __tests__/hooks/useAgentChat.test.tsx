@@ -10,6 +10,8 @@ const mockSend = jest.fn();
 const mockSetOutcome = jest.fn();
 const mockPoll = jest.fn<Promise<{ expiresAt: number; agentReadAt: number | null; messages: AgentMessageRow[] }>, [unknown, number, boolean, AbortSignal?]>(async () => ({ expiresAt: mockChat.expires_at, agentReadAt: null, messages: [] }));
 const mockToastError = jest.fn();
+const mockInvalidateQueries = jest.fn(async () => undefined);
+const mockBumpQueryVersion = jest.fn();
 const mockLeave = jest.fn<Promise<void>, [unknown]>(async () => undefined);
 const mockCreate = jest.fn<Promise<unknown>, [unknown]>();
 const mockCreateLocal = jest.fn<Promise<AgentChatRow>, [unknown]>();
@@ -23,6 +25,8 @@ const mockChat: AgentChatRow = {
 let mockMessages: AgentMessageRow[] = [];
 
 jest.mock("@react-navigation/native", () => ({ useIsFocused: () => mockFocused }));
+jest.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: mockInvalidateQueries }) }));
+jest.mock("@/lib/query", () => ({ bumpQueryVersion: (key: string) => mockBumpQueryVersion(key) }));
 jest.mock("@/components/ui/bna-toast", () => ({ useToast: () => ({ success: jest.fn(), error: mockToastError }) }));
 jest.mock("@/lib/agent-access-snapshot", () => ({ buildAgentChatSnapshot: (options: unknown) => mockSnapshot(options) }));
 jest.mock("@/lib/agent-access-client", () => ({
@@ -96,6 +100,28 @@ test("BLD live-loop AC3 a just-created chat is not renewed immediately", async (
   await waitFor(() => expect(result.current.chat?.id).toBe("chat-new"));
   await act(async () => { await Promise.resolve(); });
   expect(mockRenew).not.toHaveBeenCalled();
+  unmount();
+});
+
+test("BLD agent-chat approval refreshes Templates after one durable import under a double tap", async () => {
+  mockMessages = [{
+    id: "message-1", chat_id: mockChat.id, relay_message_id: "relay-message-1", role: "agent", kind: "proposal",
+    content: "Useful template", proposal_json: JSON.stringify(proposal), outcome: "pending", seq: 1, created_at: Date.now(),
+  }];
+  const { result, unmount } = renderHook(() => useAgentChat());
+  await waitFor(() => expect(result.current.messages).toHaveLength(1));
+  await act(async () => {
+    await Promise.all([
+      result.current.respondToProposal(result.current.messages[0], "approved"),
+      result.current.respondToProposal(result.current.messages[0], "approved"),
+    ]);
+  });
+  expect(mockImport).toHaveBeenCalledTimes(1);
+  expect(mockBumpQueryVersion).toHaveBeenCalledTimes(1);
+  expect(mockBumpQueryVersion).toHaveBeenCalledWith("home");
+  expect(mockInvalidateQueries).toHaveBeenCalledTimes(1);
+  expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["home"] });
+  expect(mockMessages[0].outcome).toBe("approved");
   unmount();
 });
 
