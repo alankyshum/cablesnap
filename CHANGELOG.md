@@ -29,6 +29,7 @@ marker) at release time.
 - Fixed **Agent** chat first contact: the agent is prompted to open the conversation after reading your history, and you can type immediately while the app waits for it to connect.
 - Fixed **Agent** chat on Android so Send reply stays above the keyboard, and avoids refreshing unchanged workout data when returning to the app.
 - Fixed **Agent** chat status so Connected means the agent checked in within the last minute; otherwise the app says the agent stopped checking and keeps queued replies available.
+- Fixed **Agent** chat expiry so expired chats show Expired and can renew without changing the agent URL or credentials.
 - Fixed **Agent** chat template approval so the new template appears immediately in Workouts and cannot be duplicated by a double tap.
 - **Internal: F-Droid recipe CI now trusts its mounted fdroiddata workspace**, allowing the automated four-ABI recipe build to run after a release.
 - **Internal: F-Droid recipe CI removes a stale scanner ignore**, preventing the current Expo dependency graph from blocking all four ABI builds before Gradle runs.
