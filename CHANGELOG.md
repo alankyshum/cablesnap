@@ -22,7 +22,8 @@ marker) at release time.
 
 ## Unreleased
 
-_No user-facing changes yet._
+- Fixed post-workout summaries so warm-up sets are counted correctly across every exercise.
+- Fixed the Progress tab's Muscles controls and content so they fit narrow phone screens without clipping.
 
 ## v0.26.126 — 2026-11-29
 <!-- versionCode: 187011 -->
