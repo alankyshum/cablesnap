@@ -1,0 +1,1 @@
+- Improved sent message bubble contrast in Agent chat.
