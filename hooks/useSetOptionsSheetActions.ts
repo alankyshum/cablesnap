@@ -17,26 +17,31 @@ type UseSetTypeActionsArgs = {
   setGroups: React.Dispatch<React.SetStateAction<ExerciseGroup[]>>;
 };
 
-export function useSetOptionsSheetActions({ setGroups }: UseSetTypeActionsArgs) {
+export function useSetOptionsSheetActions({ groups, setGroups }: UseSetTypeActionsArgs) {
   const { info: showToast } = useToast();
   const [setOptionsSheetSetId, setSetOptionsSheetSetId] = useState<string | null>(null);
 
   const handleCycleSetType = useCallback(async (setId: string) => {
-    let newType = "normal" as SetType;
+    const currentSet = groups?.flatMap((group) => group.sets).find((set) => set.id === setId);
+    const idx = currentSet ? SET_TYPE_CYCLE.indexOf(currentSet.set_type) : -1;
+    const newType = SET_TYPE_CYCLE[(idx + 1) % SET_TYPE_CYCLE.length];
+
     setGroups((prev) =>
       prev.map((g) => ({
         ...g,
-        sets: g.sets.map((s) => {
-          if (s.id === setId) {
-            const idx = SET_TYPE_CYCLE.indexOf(s.set_type);
-            newType = SET_TYPE_CYCLE[(idx + 1) % SET_TYPE_CYCLE.length];
-            return { ...s, set_type: newType };
-          }
-          return s;
-        }),
+        sets: g.sets.map((s) => (
+          s.id === setId ? { ...s, set_type: newType } : s
+        )),
       }))
     );
-    await updateSetType(setId, newType);
+    const persistedIds = currentSet
+      ? [...new Set([
+          currentSet.id,
+          currentSet.left?.id,
+          currentSet.right?.id,
+        ].filter((id): id is string => Boolean(id)))]
+      : [setId];
+    await Promise.all(persistedIds.map((id) => updateSetType(id, newType)));
     Haptics.selectionAsync();
 
     if (newType === "dropset" || newType === "failure") {
@@ -53,7 +58,7 @@ export function useSetOptionsSheetActions({ setGroups }: UseSetTypeActionsArgs) 
         await setAppSetting("warmup_tooltip_shown", "1");
       }
     }
-  }, []);
+  }, [groups]);
 
   const handleLongPressSetType = useCallback((setId: string) => {
     Haptics.selectionAsync();
@@ -64,20 +69,25 @@ export function useSetOptionsSheetActions({ setGroups }: UseSetTypeActionsArgs) 
     const setId = setOptionsSheetSetId;
     if (!setId) return;
     setSetOptionsSheetSetId(null);
+    const currentSet = groups?.flatMap((group) => group.sets).find((set) => set.id === setId);
     setGroups((prev) =>
       prev.map((g) => ({
         ...g,
-        sets: g.sets.map((s) => {
-          if (s.id === setId) {
-            return { ...s, set_type: type };
-          }
-          return s;
-        }),
+        sets: g.sets.map((s) => (
+          s.id === setId ? { ...s, set_type: type } : s
+        )),
       }))
     );
-    await updateSetType(setId, type);
+    const persistedIds = currentSet
+      ? [...new Set([
+          currentSet.id,
+          currentSet.left?.id,
+          currentSet.right?.id,
+        ].filter((id): id is string => Boolean(id)))]
+      : [setId];
+    await Promise.all(persistedIds.map((id) => updateSetType(id, type)));
     Haptics.selectionAsync();
-  }, [setOptionsSheetSetId]);
+  }, [groups, setOptionsSheetSetId]);
 
   // BLD-1158: save tempo for a specific set (called from SetOptionsSheet).
   const handleSaveTempo = useCallback(async (setId: string, tempo: string | null) => {

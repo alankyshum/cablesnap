@@ -1,14 +1,14 @@
 /**
  * ScrollableTabs — horizontally scrollable underline tabs.
  *
- * Designed for the Progress route navbar (BLD-849), where 5+ tab labels
- * cannot fit a fixed-width pill SegmentedControl on small phone widths
- * (iPhone SE / 375px) without truncating their text.
+ * Designed for the Progress route navbar (BLD-849). Phone layouts distribute
+ * the five tabs across the available width; wider/localized sets retain the
+ * horizontal-scroll behavior without reintroducing equal-width truncation.
  *
  * Visual language: Strava / Apple Fitness / MyFitnessPal — no container
  * background, animated 2px underline beneath the active tab text only,
- * trailing fade gradient that hints at off-screen content and disappears
- * when scrolled to the end.
+ * trailing fade gradient (when scrolling is needed) that hints at off-screen
+ * content and disappears when scrolled to the end.
  *
  * Same prop interface as `SegmentedControl` for trivial swap-in.
  *
@@ -29,6 +29,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
   ViewStyle,
 } from "react-native";
@@ -38,7 +39,7 @@ import Animated, {
   withSpring,
   useReducedMotion,
 } from "react-native-reanimated";
-import { interiorSpring } from "@/constants/design-tokens";
+import { interiorSpring, radii, spacing } from "@/constants/design-tokens";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 export interface ScrollableTabsButton {
@@ -91,6 +92,8 @@ export function ScrollableTabs({
   const activeColor = useColor("primary");
   const inactiveColor = useColor("mutedForeground");
   const bgColor = useColor("background");
+  const { width: windowWidth } = useWindowDimensions();
+  const fitToPhoneWidth = windowWidth < 600;
   // Older Reanimated Jest mocks omit this hook; production Reanimated always
   // provides it. The fallback keeps non-native test rendering deterministic.
   // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -208,17 +211,19 @@ export function ScrollableTabs({
       <ScrollView
         ref={scrollRef}
         horizontal
+        scrollEnabled={!fitToPhoneWidth}
         showsHorizontalScrollIndicator={false}
         onScroll={onScroll}
         scrollEventThrottle={16}
         onContentSizeChange={onContentSizeChange}
         contentContainerStyle={{
-          paddingHorizontal: edgePadding,
+          width: fitToPhoneWidth ? "100%" : undefined,
+          paddingHorizontal: fitToPhoneWidth ? Math.min(edgePadding, 8) : edgePadding,
           // Inner row holds tabs + the indicator, both share the same x-axis.
           alignItems: "flex-end",
         }}
       >
-        <View style={styles.row}>
+        <View style={[styles.row, fitToPhoneWidth && styles.compactRow]}>
           {tabs.map((btn) => {
             const isActive = btn.value === value;
             return (
@@ -229,7 +234,7 @@ export function ScrollableTabs({
                 accessibilityRole="tab"
                 accessibilityLabel={btn.accessibilityLabel ?? btn.label}
                 accessibilityState={{ selected: isActive }}
-                style={styles.tab}
+                style={[styles.tab, fitToPhoneWidth && styles.compactTab]}
                 hitSlop={4}
                 testID={`scrollable-tab-${btn.value}`}
               >
@@ -246,6 +251,8 @@ export function ScrollableTabs({
                     textAlign: "center",
                   }}
                   numberOfLines={1}
+                  adjustsFontSizeToFit={fitToPhoneWidth}
+                  minimumFontScale={0.85}
                   // Ensure the parent Pressable sizes to the natural label
                   // width — RN <Text> does not shrink-to-fit by default
                   // inside a flex row, but our row is not flex-1.
@@ -308,18 +315,27 @@ const styles = StyleSheet.create({
     // The row is the positioning context for the absolute indicator.
     position: "relative",
   },
+  compactRow: {
+    width: "100%",
+    gap: spacing.xs,
+  },
   tab: {
     height: HEIGHT,
     paddingHorizontal: TAB_PADDING_H,
     alignItems: "center",
     justifyContent: "center",
   },
+  compactTab: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: spacing.xs,
+  },
   indicator: {
     position: "absolute",
     left: 0,
     bottom: 0,
     height: UNDERLINE_HEIGHT,
-    borderRadius: 1,
+    borderRadius: radii.sm,
   },
   trailingFade: {
     position: "absolute",
