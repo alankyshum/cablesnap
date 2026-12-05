@@ -51,9 +51,9 @@ function MessageBubble({ message, agent, colors }: { message: AgentMessageRow; a
   if (message.kind === "event") return <Text variant="caption" style={styles.event}>{message.content}</Text>;
   const user = message.role === "user";
   return (
-    <View testID={`agent-message-${user ? "user" : "agent"}-${message.id}`} style={[styles.bubble, user ? styles.userBubble : styles.agentBubble, { backgroundColor: user ? colors.primary : colors.surfaceVariant }]}>
-      <Text variant="caption" style={user ? { color: colors.onPrimary } : undefined}>{user ? "You" : "Agent"}</Text>
-      <Text variant="body" maxFontSizeMultiplier={1.5} style={user ? { color: colors.onPrimary } : undefined}>{message.content}</Text>
+    <View testID={`agent-message-${user ? "user" : "agent"}-${message.id}`} style={[styles.bubble, user ? styles.userBubble : styles.agentBubble, { backgroundColor: user ? colors.inverseSurface : colors.surfaceVariant }, user && { borderColor: colors.outline }]}>
+      <Text variant="caption" style={user ? { color: colors.inverseOnSurface } : undefined}>{user ? "You" : "Agent"}</Text>
+      <Text variant="body" maxFontSizeMultiplier={1.5} style={user ? { color: colors.inverseOnSurface } : undefined}>{message.content}</Text>
     </View>
   );
 }
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   robotCircle: { width: spacing.xxxl + spacing.base, height: spacing.xxxl + spacing.base, borderRadius: spacing.xxl, alignItems: "center", justifyContent: "center" },
   messages: { gap: spacing.base, paddingBottom: spacing.base }, event: { alignSelf: "center", marginVertical: spacing.sm },
   bubble: { borderRadius: radii.xl, padding: spacing.base, gap: spacing.xs, maxWidth: "92%", marginBottom: spacing.sm },
-  userBubble: { alignSelf: "flex-end" }, agentBubble: { alignSelf: "flex-start" },
+  userBubble: { alignSelf: "flex-end", borderWidth: StyleSheet.hairlineWidth }, agentBubble: { alignSelf: "flex-start" },
   composer: { minHeight: 52, flexDirection: "row", alignItems: "flex-end", gap: spacing.sm, marginTop: spacing.sm },
   input: { flex: 1, minHeight: 48, maxHeight: 112, padding: spacing.sm, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.lg },
   send: { width: 48, height: 48, alignItems: "center", justifyContent: "center" }, disabled: { opacity: 0.4 },

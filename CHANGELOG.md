@@ -22,7 +22,7 @@ marker) at release time.
 
 ## Unreleased
 
-_No user-facing changes yet._
+- Improved sent message bubble contrast in Agent chat.
 
 ## v0.26.126 — 2026-11-29
 <!-- versionCode: 187011 -->
